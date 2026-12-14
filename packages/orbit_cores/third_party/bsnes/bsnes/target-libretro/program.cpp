@@ -1,3 +1,4 @@
+// Modified for Retrova, 2026-12-14: stops when a game cannot be loaded.
 #include <emulator/emulator.hpp>
 #include <sfc/interface/interface.hpp>
 #include <filter/filter.hpp>
@@ -302,6 +303,7 @@ auto Program::open(uint id, string name, vfs::file::mode mode, bool required) ->
 auto Program::load() -> void {
 	emulator->unload();
 	emulator->load();
+	if(!emulator->loaded()) return;
 
 	// per-game hack overrides
 	auto title = superFamicom.title;

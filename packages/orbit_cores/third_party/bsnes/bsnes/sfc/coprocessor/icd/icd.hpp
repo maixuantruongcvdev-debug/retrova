@@ -1,3 +1,4 @@
+// Modified for Retrova, 2026-12-14: Super Game Boy boot ROMs removed.
 struct ICD : Emulator::Platform, Thread {
   shared_pointer<Emulator::Stream> stream;
   Emulator::Cheat cheats;
@@ -25,10 +26,6 @@ struct ICD : Emulator::Platform, Thread {
   //io.cpp
   auto readIO(uint addr, uint8 data) -> uint8;
   auto writeIO(uint addr, uint8 data) -> void;
-
-  //boot-roms.cpp
-  static const uint8_t SGB1BootROM[256];
-  static const uint8_t SGB2BootROM[256];
 
   //serialization.cpp
   auto serialize(serializer&) -> void;

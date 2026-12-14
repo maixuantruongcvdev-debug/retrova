@@ -1,3 +1,4 @@
+// Modified for Retrova, 2026-12-14: reports a game that cannot be loaded.
 #include <cassert>
 #include "libretro.h"
 
@@ -730,6 +731,7 @@ RETRO_API bool retro_load_game(const retro_game_info *game)
 	program->base_name = string(game->path);
 
 	program->load();
+	if (!emulator->loaded()) return false;
 
 	emulator->connect(SuperFamicom::ID::Port::Controller1, SuperFamicom::ID::Device::Gamepad);
 	emulator->connect(SuperFamicom::ID::Port::Controller2, SuperFamicom::ID::Device::Gamepad);

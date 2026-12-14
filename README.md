@@ -32,7 +32,7 @@ authors and keep their own licenses:
 | --- | --- | --- | --- | --- |
 | mGBA 0.10.5 | GB, GBC, GBA | MPL-2.0 | https://github.com/mgba-emu/mgba | `src/platform/libretro/libretro.c` |
 | Nestopia UE (`d613c2c`) | NES | GPL-2.0-or-later | https://github.com/libretro/nestopia | none |
-| bsnes (`63ee22f`) | SNES | GPL-3.0-only | https://github.com/libretro/bsnes | none |
+| bsnes (`63ee22f`) | SNES | GPL-3.0-only | https://github.com/libretro/bsnes | `bsnes/sfc/coprocessor/icd/icd.cpp`, `bsnes/sfc/coprocessor/icd/icd.hpp`, `bsnes/target-libretro/program.cpp`, `bsnes/target-libretro/libretro.cpp`; removed `bsnes/sfc/coprocessor/icd/boot-roms.cpp` |
 | ClownMDEmu (`3f64db7`) | Genesis / Mega Drive | AGPL-3.0-or-later | https://github.com/Clownacy/clownmdemu-libretro | none |
 | melonDS 0.9.3 | DS | GPL-3.0-or-later | https://github.com/libretro/melonDS | `src/SPI.cpp`, `src/Wifi.cpp`, `src/libretro/libretro.cpp`, `src/libretro/platform.cpp`; added `src/libretro/orbit_lan.cpp`, `src/libretro/LAN_Socket.h` |
 | libslirp 4.8.0 (in melonDS) | | BSD-3-Clause | https://gitlab.freedesktop.org/slirp/libslirp | `src/libslirp.h`; added `glib/` |
