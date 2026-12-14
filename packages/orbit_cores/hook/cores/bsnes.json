@@ -1,0 +1,79 @@
+{
+ "c": {
+  "sources": [
+   "third_party/bsnes/bsnes/gb/Core/apu.c",
+   "third_party/bsnes/bsnes/gb/Core/camera.c",
+   "third_party/bsnes/bsnes/gb/Core/display.c",
+   "third_party/bsnes/bsnes/gb/Core/gb.c",
+   "third_party/bsnes/bsnes/gb/Core/joypad.c",
+   "third_party/bsnes/bsnes/gb/Core/mbc.c",
+   "third_party/bsnes/bsnes/gb/Core/memory.c",
+   "third_party/bsnes/bsnes/gb/Core/printer.c",
+   "third_party/bsnes/bsnes/gb/Core/random.c",
+   "third_party/bsnes/bsnes/gb/Core/rewind.c",
+   "third_party/bsnes/bsnes/gb/Core/save_state.c",
+   "third_party/bsnes/bsnes/gb/Core/sgb.c",
+   "third_party/bsnes/bsnes/gb/Core/sm83_cpu.c",
+   "third_party/bsnes/bsnes/gb/Core/symbol_hash.c",
+   "third_party/bsnes/bsnes/gb/Core/timing.c",
+   "src/libco_arm64.c"
+  ],
+  "defines": {
+   "STDC_HEADERS": null,
+   "__STDC_LIMIT_MACROS": null,
+   "__LIBRETRO__": null,
+   "SFC_LAGFIX": null,
+   "GB_INTERNAL": null,
+   "DISABLE_DEBUGGER": null
+  },
+  "includes": [
+   "third_party/bsnes",
+   "third_party/bsnes/bsnes",
+   "third_party/bsnes/bsnes/gb",
+   "third_party/bsnes/bsnes/sfc"
+  ],
+  "std": null,
+  "flags": []
+ },
+ "cxx": {
+  "sources": [
+   "third_party/bsnes/bsnes/emulator/emulator.cpp",
+   "third_party/bsnes/bsnes/filter/filter.cpp",
+   "third_party/bsnes/bsnes/lzma/lzma.cpp",
+   "third_party/bsnes/bsnes/processor/arm7tdmi/arm7tdmi.cpp",
+   "third_party/bsnes/bsnes/processor/spc700/spc700.cpp",
+   "third_party/bsnes/bsnes/processor/wdc65816/wdc65816.cpp",
+   "third_party/bsnes/bsnes/sfc/cartridge/cartridge.cpp",
+   "third_party/bsnes/bsnes/sfc/controller/controller.cpp",
+   "third_party/bsnes/bsnes/sfc/coprocessor/coprocessor.cpp",
+   "third_party/bsnes/bsnes/sfc/cpu/cpu.cpp",
+   "third_party/bsnes/bsnes/sfc/dsp/dsp.cpp",
+   "third_party/bsnes/bsnes/sfc/expansion/expansion.cpp",
+   "third_party/bsnes/bsnes/sfc/interface/interface.cpp",
+   "third_party/bsnes/bsnes/sfc/memory/memory.cpp",
+   "third_party/bsnes/bsnes/sfc/ppu-fast/ppu.cpp",
+   "third_party/bsnes/bsnes/sfc/ppu/ppu.cpp",
+   "third_party/bsnes/bsnes/sfc/slot/slot.cpp",
+   "third_party/bsnes/bsnes/sfc/smp/smp.cpp",
+   "third_party/bsnes/bsnes/sfc/system/system.cpp",
+   "third_party/bsnes/bsnes/target-libretro/libretro.cpp"
+  ],
+  "defines": {
+   "GIT_VERSION": "\" 63ee22f\"",
+   "STDC_HEADERS": null,
+   "__STDC_LIMIT_MACROS": null,
+   "__LIBRETRO__": null,
+   "SFC_LAGFIX": null,
+   "GB_INTERNAL": null,
+   "DISABLE_DEBUGGER": null
+  },
+  "includes": [
+   "third_party/bsnes",
+   "third_party/bsnes/bsnes",
+   "third_party/bsnes/bsnes/gb",
+   "third_party/bsnes/bsnes/sfc"
+  ],
+  "std": "c++17",
+  "flags": []
+ }
+}

@@ -1,0 +1,130 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'app_info.dart';
+import 'app/theme.dart';
+import 'core/achievements.dart';
+import 'data/store.dart';
+import 'debug/bench.dart';
+import 'platform/cloud_sync.dart';
+import 'platform/external_display.dart';
+import 'platform/handoff.dart';
+import 'platform/hinge.dart';
+import 'platform/home_shortcuts.dart';
+import 'platform/library_export.dart';
+import 'platform/windows.dart';
+import 'ui/game/game_screen.dart';
+import 'ui/settings/skin_gallery.dart';
+import 'ui/game/screen_filter.dart';
+import 'ui/library/library_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+  final store = await OrbitStore.open();
+  ScreenFilters.directory = Directory('${store.root.path}/filters');
+  final windows = OrbitWindows.instance;
+  await windows.init();
+  await Hinge.instance.init();
+  final gameId = windows.initialGameId;
+  if (gameId != null) {
+    ExternalDisplay.instance.enabled = false;
+    await RetroAchievements.instance.init();
+    RetroAchievements.instance.hardcore = store.settings.achievementsHardcore;
+    runApp(OrbitApp(store: store, initialRoute: '/play/$gameId'));
+    return;
+  }
+  await ExternalDisplay.instance.init();
+  await RetroAchievements.instance.init();
+  RetroAchievements.instance.hardcore = store.settings.achievementsHardcore;
+  AppLifecycleListener(
+    onResume: () async {
+      await store.importDropped();
+      await CloudSync.instance.syncIfEnabled(store);
+    },
+  );
+  final navigator = GlobalKey<NavigatorState>();
+  LicenseRegistry.addLicense(_coreLicenses);
+  const open = String.fromEnvironment('ORBIT_OPEN');
+  runApp(
+    OrbitApp(
+      store: store,
+      navigatorKey: navigator,
+      initialRoute: kDebugMode && open.isNotEmpty ? '/play/$open' : null,
+    ),
+  );
+  await HomeShortcuts.instance.init(store, navigator);
+  await Handoff.instance.init(store, navigator);
+  LibraryExport.instance.openSkin = openSkinPage;
+  await LibraryExport.instance.init(store, navigator: navigator);
+  if (benchSeconds == 0) unawaited(CloudSync.instance.syncIfEnabled(store));
+  if (benchSeconds > 0) unawaited(Bench.run(store, navigator));
+}
+
+Stream<LicenseEntry> _coreLicenses() async* {
+  for (final e in coreLicenses.entries) {
+    yield LicenseEntryWithLineBreaks([
+      e.value,
+    ], await rootBundle.loadString('assets/licenses/${e.key}.txt'));
+  }
+  // Written by tool/make_notices.py: libraries compiled into the cores.
+  final notices = await rootBundle.loadString(
+    'assets/licenses/third_party.txt',
+  );
+  for (final notice in notices.split('\n${'-' * 80}\n')) {
+    final end = notice.indexOf('\n\n');
+    yield LicenseEntryWithLineBreaks([
+      notice.substring(0, end),
+    ], notice.substring(end + 2));
+  }
+}
+
+class OrbitApp extends StatelessWidget {
+  const OrbitApp({
+    super.key,
+    required this.store,
+    this.navigatorKey,
+    this.initialRoute,
+  });
+  final OrbitStore store;
+  final GlobalKey<NavigatorState>? navigatorKey;
+  final String? initialRoute;
+
+  @override
+  Widget build(BuildContext context) {
+    return StoreScope(
+      store: store,
+      child: AdaptiveApp(
+        title: 'Retrova',
+        navigatorKey: navigatorKey,
+        initialRoute: initialRoute,
+        themeMode: ThemeMode.dark,
+        cupertinoLightTheme: orbitCupertinoTheme,
+        cupertinoDarkTheme: orbitCupertinoTheme,
+        materialLightTheme: buildOrbitMaterialTheme(),
+        materialDarkTheme: buildOrbitMaterialTheme(),
+        onGenerateInitialRoutes: initialRoute == null
+            ? null
+            : (name) => [_route(RouteSettings(name: name))],
+        onGenerateRoute: _route,
+      ),
+    );
+  }
+
+  Route<dynamic> _route(RouteSettings settings) {
+    final parts = Uri.parse(settings.name ?? '/').pathSegments;
+    final game = parts.length == 2 && parts[0] == 'play'
+        ? store.gameById(parts[1])
+        : null;
+    if (game != null) {
+      return CupertinoPageRoute(builder: (_) => GameScreen(game: game));
+    }
+    return CupertinoPageRoute(builder: (_) => const LibraryScreen());
+  }
+}

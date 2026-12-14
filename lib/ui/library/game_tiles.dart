@@ -1,0 +1,443 @@
+import 'dart:math' as math;
+import 'dart:io';
+
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../app/theme.dart';
+import '../../data/store.dart';
+import '../../models/models.dart';
+import '../../platform/windows.dart';
+import '../game/game_screen.dart';
+import '../states/save_states_screen.dart';
+import '../widgets/dialogs.dart';
+import 'artwork_picker.dart';
+import '../../data/patcher.dart';
+import '../../data/save_transfer.dart';
+import '../../ui/widgets/motion.dart';
+import '../../ui/widgets/orbit_sheet.dart';
+
+Future<void> openGame(BuildContext context, Game g, {String? stateId}) {
+  final from = zoomSource(context);
+  return Navigator.of(context, rootNavigator: true).push(
+    ZoomRoute(
+      from: from,
+      builder: (_) => GameScreen(game: g, loadStateId: stateId),
+    ),
+  );
+}
+
+class GameCover extends StatelessWidget {
+  const GameCover({super.key, required this.game, this.radius = 16});
+  final Game game;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final art = game.artworkPath == null ? null : File(game.artworkPath!);
+    final generated = CustomPaint(
+      painter: _PixelCoverPainter(game.name, game.system.tint),
+      child: const SizedBox.expand(),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: art == null
+          ? generated
+          : Image.file(
+              art,
+              fit: BoxFit.cover,
+              cacheWidth: 600,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => generated,
+            ),
+    );
+  }
+}
+
+class _PixelCoverPainter extends CustomPainter {
+  _PixelCoverPainter(this.name, this.accent);
+  final String name;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(OrbitColors.glow, accent, 0.35)!,
+            const Color(0xFF16102E),
+          ],
+        ).createShader(rect),
+    );
+    var seed = name.codeUnits.fold<int>(7, (h, c) => (h * 31 + c) & 0x7fffffff);
+    bool bit() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return (seed >> 16) & 3 != 0;
+    }
+
+    const r = 4;
+    final cell = size.width * 0.46 / (2 * r + 1);
+    final c = Offset(size.width / 2, size.height / 2);
+    final on = <(int, int)>{};
+    for (var dx = 0; dx <= r; dx++) {
+      for (var dy = 0; dy <= dx; dy++) {
+        if (dx + dy > r + 1 || !bit()) continue;
+        for (final (a, b) in [(dx, dy), (dy, dx)]) {
+          for (final sx in [1, -1]) {
+            for (final sy in [1, -1]) {
+              on.add((a * sx, b * sy));
+            }
+          }
+        }
+      }
+    }
+    on.add((0, 0));
+    final face = Paint()..color = CupertinoColors.white;
+    final rim = Paint()
+      ..color = Color.lerp(CupertinoColors.white, accent, 0.55)!;
+    for (final (x, y) in on) {
+      final rect = Rect.fromLTWH(
+        c.dx + (x - 0.5) * cell,
+        c.dy + (y - 0.5) * cell,
+        cell + 0.4,
+        cell + 0.4,
+      );
+      final edge =
+          !on.contains((x + 1, y)) ||
+          !on.contains((x - 1, y)) ||
+          !on.contains((x, y + 1)) ||
+          !on.contains((x, y - 1));
+      canvas.drawRect(rect, edge ? rim : face);
+    }
+
+    final ring = Paint()..color = accent.withValues(alpha: 0.9);
+    final radius = size.width * 0.38;
+    const dots = 28;
+    for (var i = 0; i < dots; i++) {
+      if (i % 4 == 3) continue;
+      final a = i / dots * 2 * math.pi;
+      final p = c + Offset(math.cos(a), math.sin(a) * 0.42) * radius;
+      canvas.drawRect(
+        Rect.fromCenter(center: p, width: cell * 0.7, height: cell * 0.7),
+        ring,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelCoverPainter old) =>
+      old.name != name || old.accent != accent;
+}
+
+class QuickTap extends StatefulWidget {
+  const QuickTap({super.key, required this.onTap, required this.child});
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<QuickTap> createState() => _QuickTapState();
+}
+
+class _QuickTapState extends State<QuickTap> {
+  static const _maxDuration = Duration(milliseconds: 350);
+  static const _maxTravel = 10.0;
+
+  int? _pointer;
+  Offset _start = Offset.zero;
+  DateTime _downAt = DateTime(0);
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) {
+        if (_pointer != null) return;
+        _pointer = e.pointer;
+        _start = e.position;
+        _downAt = DateTime.now();
+      },
+      onPointerMove: (e) {
+        if (e.pointer == _pointer &&
+            (e.position - _start).distance > _maxTravel) {
+          _pointer = null;
+        }
+      },
+      onPointerCancel: (e) {
+        if (e.pointer == _pointer) _pointer = null;
+      },
+      onPointerUp: (e) {
+        if (e.pointer != _pointer) return;
+        _pointer = null;
+        if (DateTime.now().difference(_downAt) <= _maxDuration) widget.onTap();
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class GameTile extends StatelessWidget {
+  const GameTile({super.key, required this.game, this.menu = true});
+  final Game game;
+
+  final bool menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final preview = game.previewStateId == null
+        ? null
+        : store.states.where((s) => s.id == game.previewStateId).firstOrNull;
+    final thumb = preview == null ? null : store.stateThumb(preview);
+    final showPreview =
+        store.settings.contextPreviews && thumb != null && thumb.existsSync();
+
+    final tile = QuickTap(
+      onTap: () => openGame(context, game),
+      child: Semantics(
+        button: true,
+        onTap: () => openGame(context, game),
+        label:
+            '${game.name}, ${game.system.shortName}${game.favorite ? ', favorite' : ''}',
+        excludeSemantics: true,
+        child: Column(
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: GameCover(game: game, radius: 10),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              game.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: OrbitColors.textDim),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!menu) return tile;
+    return AdaptiveContextMenu(
+      previewBuilder: (_) => SizedBox(
+        width: 300,
+        child: AspectRatio(
+          aspectRatio: showPreview ? game.system.screenSize.aspectRatio : 1,
+          child: showPreview
+              ? Image.file(
+                  thumb,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.none,
+                )
+              : GameCover(game: game, radius: 0),
+        ),
+      ),
+      actions: gameMenuActions(context, store, game, preview: preview),
+      child: tile,
+    );
+  }
+}
+
+Future<void> applyPatchTo(
+  BuildContext context,
+  OrbitStore store,
+  Game g,
+) async {
+  final picked = await FilePicker.pickFiles();
+  final path = picked.firstOrNull?.path;
+  if (path == null || !context.mounted) return;
+  final file = File(path);
+  final patchName = file.uri.pathSegments.last;
+  if (!Patcher.supports(patchName)) {
+    await inform(context, 'Not a Patch', 'Pick an .ips or .bps file.');
+    return;
+  }
+  final Uint8List patched;
+  try {
+    patched = Patcher.apply(
+      await store.romFile(g).readAsBytes(),
+      await file.readAsBytes(),
+    );
+  } on PatchException catch (e) {
+    if (context.mounted) await inform(context, "Couldn't Patch", e.message);
+    return;
+  }
+  if (!context.mounted) return;
+  final base = patchName.substring(0, patchName.lastIndexOf('.'));
+  final name = await promptText(
+    context,
+    'Patched Game',
+    initial: '${g.name} ($base)',
+    action: 'Add',
+    message: patchName.toLowerCase().endsWith('.ips')
+        ? 'IPS patches can’t check the game version. If it misbehaves, '
+              'use the version the patch was made for.'
+        : null,
+  );
+  if (name == null || name.trim().isEmpty) return;
+  await store.addPatchedGame(g, patched, name.trim());
+}
+
+Future<void> importSaveInto(
+  BuildContext context,
+  OrbitStore store,
+  Game g,
+  File file,
+) async {
+  final name = file.uri.pathSegments.last;
+  final check = SaveTransfer.check(name, await file.readAsBytes(), g.system);
+  if (!context.mounted) return;
+  if (check.kind != SaveFileKind.inGame) {
+    await inform(
+      context,
+      check.kind == SaveFileKind.state ? 'Save State' : 'Not a Save File',
+      check.note ?? '',
+    );
+    return;
+  }
+  final ok = await confirm(
+    context,
+    'Use This Save?',
+    'In-game save “$name” replaces the one for ${g.name}. The current one is '
+        'kept as a backup.${check.note == null ? '' : ' ${check.note}'}',
+    action: 'Use Save',
+  );
+  if (!ok) return;
+  await store.importSave(g, check.data!);
+}
+
+List<AdaptiveContextMenuAction> gameMenuActions(
+  BuildContext context,
+  OrbitStore store,
+  Game g, {
+  SaveState? preview,
+}) {
+  final native = PlatformInfo.isIOS26OrHigher();
+  dynamic icon(String symbol, IconData fallback) => native ? symbol : fallback;
+  return [
+    if (preview != null)
+      AdaptiveContextMenuAction(
+        title: 'Resume from Preview',
+        icon: icon('play.fill', CupertinoIcons.play_fill),
+        onPressed: () => openGame(context, g, stateId: preview.id),
+      ),
+    if (OrbitWindows.instance.supported)
+      AdaptiveContextMenuAction(
+        title: 'Open in New Window',
+        icon: icon('macwindow.badge.plus', CupertinoIcons.plus_rectangle),
+        onPressed: () => OrbitWindows.instance.open(g),
+      ),
+    AdaptiveContextMenuAction(
+      title: g.favorite ? 'Unfavorite' : 'Favorite',
+      icon: icon(g.favorite ? 'star.slash' : 'star', CupertinoIcons.star),
+      onPressed: () {
+        g.favorite = !g.favorite;
+        store.save();
+      },
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Rename',
+      icon: icon('pencil', CupertinoIcons.pencil),
+      onPressed: () async {
+        final name = await promptText(context, 'Rename Game', initial: g.name);
+        if (name != null && name.trim().isNotEmpty) {
+          g.name = name.trim();
+          await store.save();
+        }
+      },
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Change Artwork',
+      icon: icon('photo', CupertinoIcons.photo),
+      onPressed: () => pickArtwork(context, store, g),
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Share',
+      icon: icon('square.and.arrow.up', CupertinoIcons.share),
+      onPressed: () => SharePlus.instance.share(
+        ShareParams(files: [XFile(store.romFile(g).path)], subject: g.name),
+      ),
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Copy Play Link',
+      icon: icon('link', CupertinoIcons.link),
+      onPressed: () =>
+          Clipboard.setData(ClipboardData(text: 'retrova:///play/${g.id}')),
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Game Settings',
+      icon: icon('slider.horizontal.3', CupertinoIcons.slider_horizontal_3),
+      onPressed: () => showOrbitSheet<void>(
+        context: context,
+        useNestedNavigation: true,
+        scrollableBuilder: (_, _) => GameSettingsScreen(game: g),
+      ),
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Save States',
+      icon: icon('square.stack.3d.up', CupertinoIcons.square_stack_3d_up),
+      onPressed: () => Navigator.of(context).push(
+        CupertinoPageRoute(
+          builder: (_) => SaveStatesScreen(game: g, mode: StatesMode.browse),
+        ),
+      ),
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Apply Patch',
+      icon: icon('bandage', CupertinoIcons.wand_stars),
+      onPressed: () => applyPatchTo(context, store, g),
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Export Save File',
+      icon: icon('arrow.up.doc', CupertinoIcons.doc_on_doc),
+      onPressed: () async {
+        final f = store.saveFile(g);
+        if (await f.exists()) {
+          await SharePlus.instance.share(
+            ShareParams(files: [XFile(f.path)], subject: '${g.name}.sav'),
+          );
+        } else if (context.mounted) {
+          await inform(
+            context,
+            'No Save File',
+            'Play the game and save in-game first.',
+          );
+        }
+      },
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Import Save File',
+      icon: icon('arrow.down.doc', CupertinoIcons.arrow_down_doc),
+      onPressed: () async {
+        final picked = await FilePicker.pickFiles();
+        final path = picked.firstOrNull?.path;
+        if (path == null || !context.mounted) return;
+        await importSaveInto(context, store, g, File(path));
+      },
+    ),
+    AdaptiveContextMenuAction(
+      title: 'Delete',
+      icon: icon('trash', Icons.delete_outline),
+      isDestructive: true,
+      onPressed: () async {
+        final ok = await confirm(
+          context,
+          'Delete “${g.name}”?',
+          'Its save file, save states and cheats will be deleted too.',
+          action: 'Delete',
+          destructive: true,
+        );
+        if (ok) await store.deleteGame(g);
+      },
+    ),
+  ];
+}

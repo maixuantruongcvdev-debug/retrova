@@ -1,0 +1,13 @@
+[
+  {
+    "id": "signal",
+    "title": "Signal",
+    "challenge": "Signal Sprint",
+    "system": "gbc",
+    "rom": "signal.gbc",
+    "seconds": 60,
+    "rules": "Tap A the moment the screen turns green. Too early costs 5.",
+    "author": "Retrova",
+    "score": {"offset": 0, "bytes": 2, "format": "bcd"}
+  }
+]

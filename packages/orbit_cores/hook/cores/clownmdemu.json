@@ -1,0 +1,23 @@
+{
+ "c": {
+  "sources": [
+   "third_party/clownmdemu/unity.c"
+  ],
+  "defines": {
+   "GIT_VERSION": "\" 3f64db7\"",
+   "NDEBUG": null
+  },
+  "includes": [
+   "third_party/clownmdemu/libretro-common/include"
+  ],
+  "std": null,
+  "flags": []
+ },
+ "cxx": {
+  "sources": [],
+  "defines": {},
+  "includes": [],
+  "std": null,
+  "flags": []
+ }
+}
