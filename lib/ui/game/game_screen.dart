@@ -76,6 +76,9 @@ class GameScreenState extends State<GameScreen>
   EmulatorCore get core => _core!;
   Duration _lastTick = Duration.zero;
   double _frameDebt = 0;
+
+  /// What one frame of this game costs, in milliseconds, smoothed.
+  double _frameCost = 0;
   late final _FrameLoop _ticker;
   late OrbitStore store;
   ui.Image? _frame;
@@ -367,8 +370,13 @@ class GameScreenState extends State<GameScreen>
     if (benchSeconds > 0) Bench.elapsed(dt);
     if (_paused) return;
     _frameDebt = (_frameDebt + dt.clamp(0, 0.1) * core.fps).clamp(0, 4);
-    final due = _frameDebt.floor();
+    var due = _frameDebt.floor();
     if (due == 0) return;
+    // Two frames of a heavy game miss the next refresh, so two are due again
+    // and it stays at half the picture rate. One at a time gets it out.
+    if (due == 2 && !_fastForward && _frameCost > 6.5 && _frameCost < 13) {
+      due = 1;
+    }
     _frameDebt -= due;
     var frames = due * (_fastForward && !_timed ? _ffSpeed.round() : 1);
     _pollExternal();
@@ -394,9 +402,14 @@ class GameScreenState extends State<GameScreen>
             touchY: _touchY,
             touching: _touching,
           );
+    final clock = Stopwatch()..start();
     for (var i = 0; i < frames; i++) {
       if (replay != null) replay.record(core, input!);
       core.runFrame();
+    }
+    if (frames > 0) {
+      final cost = clock.elapsedMicroseconds / 1000 / frames;
+      _frameCost += (cost - _frameCost) * 0.1;
     }
     if (_timed) _scoreRun(frames);
     if (core.supportsLink) _watchLink();
