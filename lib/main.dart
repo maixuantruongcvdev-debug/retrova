@@ -55,6 +55,7 @@ Future<void> main() async {
   final navigator = GlobalKey<NavigatorState>();
   LicenseRegistry.addLicense(_coreLicenses);
   const open = String.fromEnvironment('ORBIT_OPEN');
+  if (benchSeconds == 0) CoverMaker.instance.start(store);
   runApp(
     OrbitApp(
       store: store,
@@ -68,7 +69,6 @@ Future<void> main() async {
   await LibraryExport.instance.init(store, navigator: navigator);
   if (benchSeconds == 0) {
     unawaited(CloudSync.instance.syncIfEnabled(store));
-    Timer(const Duration(seconds: 2), () => CoverMaker.instance.start(store));
   }
   if (benchSeconds > 0) unawaited(Bench.run(store, navigator));
 }

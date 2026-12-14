@@ -275,8 +275,7 @@ class GameScreenState extends State<GameScreen>
     if (!_timed && handed != null && !(ra.hardcore && ra.signedIn)) {
       try {
         core.loadState(handed);
-      } on Exception catch (_) {
-      }
+      } on Exception catch (_) {}
     }
     _syncCheats();
     final client = core.achievements;
@@ -1564,10 +1563,14 @@ class GameScreenState extends State<GameScreen>
 
   String _filterName(OrbitSettings s) {
     final system = widget.game.system;
-    if (s.screenFilters.containsKey(system.name) || s.screenFilter != 'Off') {
-      return s.filterFor(system);
-    }
-    return RetroSkin.byId(skinIdFor(s, widget.game))?.defaultFilter ?? 'Off';
+    final name =
+        s.screenFilters.containsKey(system.name) || s.screenFilter != 'Off'
+        ? s.filterFor(system)
+        : RetroSkin.byId(skinIdFor(s, widget.game))?.defaultFilter ?? 'Off';
+    // Signal is played by colour, and this filter turns every colour green.
+    return name == 'Original Game Boy' && CoverMaker.drawn(widget.game)
+        ? 'Handheld LCD'
+        : name;
   }
 
   Rect _retroScreenRect(

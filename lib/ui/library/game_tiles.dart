@@ -81,41 +81,83 @@ class GameCover extends StatelessWidget {
   }
 }
 
-/// A green start light: the moment the Signal challenge is about.
+/// The Signal challenge as an 8-bit title screen: start lights on green.
 class _SignalCoverPainter extends CustomPainter {
   const _SignalCoverPainter();
 
+  static const _colors = {
+    '*': Color(0xFFF4F4FF),
+    '+': Color(0xFF6F78C8),
+    '.': Color(0xFF0B0B2A),
+    'A': Color(0xFF8F6A1E),
+    'G': Color(0xFF5A6078),
+    'L': Color(0xFF2BE36B),
+    'O': Color(0xFFE2571E),
+    'R': Color(0xFF8E2232),
+    'W': Color(0xFFFFF4D0),
+    'Y': Color(0xFFFFC83D),
+    'a': Color(0xFF5E4312),
+    'c': Color(0xFFF4F4FF),
+    'd': Color(0xFF23233F),
+    'g': Color(0xFF343A52),
+    'h': Color(0xFF9AA3C0),
+    'k': Color(0xFF05050F),
+    'l': Color(0xFF12A548),
+    'n': Color(0xFF17174A),
+    'r': Color(0xFF5E1422),
+    'w': Color(0xFFD6FFE0),
+  };
+
+  static const _rows = [
+    '.................+..............',
+    '.........+..................*...',
+    '..+...................+.........',
+    '................................',
+    '....WWW.W..WWW.W..W..WW..W......',
+    '...WOOO.W.WOOO.WW.W.WOOW.W......',
+    '...YYY..Y.Y....YYYY.Y..Y.Y......',
+    '...OYYY.Y.Y.YY.YOYY.YYYY.Y......',
+    '....OOY.Y.Y.OY.Y.OY.YOOY.Y......',
+    '...YYYO.Y.OYYY.Y..Y.Y..Y.YYYY.+.',
+    '...OOO..O..OOO.O..O.O..O.OOOO...',
+    '.*..............................',
+    'n.n.n.n.n.n.n.n.n.n.n.n.n.n.n.n.',
+    'nnnkkkkkkkkkkkkkkkkkkkkkkkkkknnn',
+    'nnkhhhhhhhhhhhhhhhhhhhhhhhhhhknn',
+    'nnkGgkkkkkkggkkkkkkggkkkkkkggknn',
+    'nnkGkkRRRRkkkkAAAAkkkkLLLLkkgknn',
+    'nnkGkRRRRRrkkAAAAAakkLwwLLlkgknn',
+    'nnkGkRRRRRrkkAAAAAakkLwLLLlkgknn',
+    'nnkGkRRRRRrkkAAAAAakkLLLLLlkgknn',
+    'nnkGkrrrrrrkkaaaaaakkllllllkgknn',
+    'nnkGkkrrrrkkkkaaaakkkkllllkkgknn',
+    'nnkGgkkkkkkggkkkkkkggkkkkkkggknn',
+    'nnkGgggggggggggggggggggggggggknn',
+    'nnnkkkkkkkkkkkkkkkkkkkkkkkkkknnn',
+    'nnnnnnnGhnnnnnnnnnnnnnnGhnnnnnnn',
+    'nnnnnnnGhnnnnnnnnnnnnnnGhnnnnnnn',
+    'dddddddddddddddddddddddddddddddd',
+    'cckkcckkcckkcckkcckkcckkcckkcckk',
+    'cckkcckkcckkcckkcckkcckkcckkcckk',
+    'kkcckkcckkcckkcckkcckkcckkcckkcc',
+    'kkcckkcckkcckkcckkcckkcckkcckkcc',
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0xFF0E5A38), Color(0xFF04150E)],
-          radius: 0.8,
-        ).createShader(rect),
-    );
-    final c = rect.center;
-    final r = size.shortestSide * 0.2;
-    for (var i = 3; i > 0; i--) {
-      canvas.drawCircle(
-        c,
-        r * (1 + i * 0.34),
-        Paint()..color = const Color(0xFF3DF08E).withValues(alpha: 0.10),
-      );
+    final w = size.width / _rows.first.length, h = size.height / _rows.length;
+    final paint = Paint()..isAntiAlias = false;
+    for (final (y, row) in _rows.indexed) {
+      for (var x = 0, end = 0; x < row.length; x = end) {
+        while (end < row.length && row[end] == row[x]) {
+          end++;
+        }
+        canvas.drawRect(
+          Rect.fromLTRB(x * w, y * h, end * w, (y + 1) * h),
+          paint..color = _colors[row[x]]!,
+        );
+      }
     }
-    final lamp = Rect.fromCircle(center: c, radius: r);
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.35, -0.4),
-          colors: [Color(0xFFD8FFE9), Color(0xFF3DF08E), Color(0xFF14B863)],
-          stops: [0, 0.45, 1],
-        ).createShader(lamp),
-    );
   }
 
   @override

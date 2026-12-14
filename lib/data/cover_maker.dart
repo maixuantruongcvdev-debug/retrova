@@ -50,10 +50,13 @@ class CoverMaker {
   /// The built-in challenge is one flat colour, so its cover is drawn instead.
   static bool drawn(Game game) => game.id.startsWith('featured-');
 
+  /// Covers count as on their way at once, but the work waits until the app
+  /// has opened smoothly.
   void start(OrbitStore store) {
     _store = store;
     store.addListener(_kick);
-    _kick();
+    _holds++;
+    Timer(const Duration(seconds: 2), release);
   }
 
   Future<void> hold() async {
