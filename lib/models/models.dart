@@ -404,7 +404,7 @@ class OrbitSettings {
 
   String? syncAccount;
   DateTime? lastSync;
-  String wfcServer = 'Wiimmfi';
+  String wfcServer = 'None';
   String appIcon = 'Retrova';
   String skinTheme = 'Neon';
 

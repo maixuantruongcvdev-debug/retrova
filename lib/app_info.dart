@@ -5,7 +5,7 @@ const sourceCodeUrl =
     'https://github.com/maixuantruongcvdev-debug/retrova';
 
 const legalese =
-    'Retrova is licensed under the GNU Affero General Public License, '
+    'Copyright © 2026 MxT APP. Retrova is licensed under the GNU Affero General Public License, '
     'version 3. It comes with no warranty. The emulator cores and libraries '
     'listed here belong to their authors and keep their own licenses.';
 

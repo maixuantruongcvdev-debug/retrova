@@ -1248,8 +1248,8 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
           AdaptiveFormSection.insetGrouped(
             header: const Text('ONLINE'),
             footer: const Text(
-              'Play DS games online through a Nintendo Wi-Fi Connection replacement. '
-              'In a game, connect with its Nintendo WFC option.',
+              'Off until you choose a server. These servers are run by their own communities, '
+              'not by Retrova or Nintendo. In a game, connect with its Nintendo WFC option.',
             ),
             children: [
               AdaptiveListTile(
@@ -1772,7 +1772,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
               AdaptiveFormSection.insetGrouped(
                 footer: const Text(
                   'Earn achievements the hard way: loading save states and cheats are off '
-                  'while playing. Turning it on restarts the current game.',
+                  'while playing. Turning it on restarts the current game. Games run in casual mode '
+                  'until RetroAchievements approves Retrova for Hardcore.',
                 ),
                 children: [
                   _toggle('Hardcore Mode', ra.hardcore, (v) {
@@ -2054,7 +2055,7 @@ class AboutPage extends StatelessWidget {
           children: [
             AdaptiveListTile(
               title: const Text('Version'),
-              trailing: const Text('0.1.0', style: _dim),
+              trailing: const Text(orbitVersion, style: _dim),
             ),
             AdaptiveListTile(
               title: const Text('Engine'),
@@ -2087,7 +2088,10 @@ class AboutPage extends StatelessWidget {
         ),
         AdaptiveFormSection.insetGrouped(
           footer: const Text(
-            'Retrova plays game files you own. It does not include or download any games.',
+            'Retrova plays game files you own and does not download games. '
+            'Signal, the one game included, was made for Retrova.\n\n'
+            'Retrova is not affiliated with or endorsed by Nintendo, Sega or any other console maker. '
+            'Console names belong to their owners and only show which game files work.',
           ),
           children: [
             AdaptiveListTile(

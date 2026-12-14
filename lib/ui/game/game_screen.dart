@@ -629,9 +629,7 @@ class GameScreenState extends State<GameScreen>
     if (online) {
       _fastForward = false;
     }
-    showToast(
-      online ? 'Connected to Nintendo WFC' : 'Disconnected from Nintendo WFC',
-    );
+    showToast(online ? 'Online Play Started' : 'Online Play Ended');
   }
 
   List<StreamSubscription<Object?>> _raSubs = const [];

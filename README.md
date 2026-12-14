@@ -22,6 +22,8 @@ Set your own team and bundle identifier in Xcode to run it on a device.
 
 ## License
 
+Copyright (C) 2026 MxT APP
+
 Retrova as a whole is licensed under the GNU Affero General Public License,
 version 3. See [LICENSE](LICENSE). The cores and libraries belong to their
 authors and keep their own licenses:
