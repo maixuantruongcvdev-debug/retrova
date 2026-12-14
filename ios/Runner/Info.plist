@@ -159,11 +159,11 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>DS games use the microphone for things you blow into or say, like on a real DS.</string>
+	<string>Retrova uses the microphone only while a DS game is running, for example when a game asks you to blow to put out a candle. The sound is not saved.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Retrova saves your game screenshots to Photos.</string>
+	<string>Retrova saves the screenshots and clips you take to Photos, for example a picture of your high score.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Retrova keeps your game screenshots together in a Retrova album.</string>
+	<string>Retrova finds or creates an album named Retrova to keep your screenshots together when you turn on Screenshots Album.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.mxt.retroGameEmulator.play</string>

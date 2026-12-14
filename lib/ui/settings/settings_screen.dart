@@ -1436,21 +1436,6 @@ class ExtrasPage extends StatelessWidget {
           ],
         ),
         AdaptiveFormSection.insetGrouped(
-          header: const Text('ARTWORK'),
-          footer: const Text(
-            'When you add a game, look for box art with the same name in the '
-            'Games Database on GitHub and download it. Off, you pick artwork '
-            'yourself with Change Artwork.',
-          ),
-          children: [
-            _toggle(
-              'Find Artwork Automatically',
-              s.autoArtwork,
-              (v) => _set(context, (s) => s.autoArtwork = v),
-            ),
-          ],
-        ),
-        AdaptiveFormSection.insetGrouped(
           header: const Text('LIBRARY PAGES'),
           footer: const Text(
             'Choose which extra pages appear before the console pages in your library.',

@@ -419,7 +419,6 @@ class OrbitSettings {
 
   bool screenshotAlbum = false;
   bool libraryExport = false;
-  bool autoArtwork = false;
   bool toastNotifications = true;
   bool skinDebugging = false;
   bool reverseScreens = false;
@@ -483,7 +482,6 @@ class OrbitSettings {
     'dsMicrophone': dsMicrophone,
     'screenshotAlbum': screenshotAlbum,
     'libraryExport': libraryExport,
-    'autoArtwork': autoArtwork,
     'toastNotifications': toastNotifications,
     'skinDebugging': skinDebugging,
     'reverseScreens': reverseScreens,
@@ -542,7 +540,6 @@ class OrbitSettings {
     s.dsMicrophone = j['dsMicrophone'] ?? s.dsMicrophone;
     s.screenshotAlbum = j['screenshotAlbum'] ?? s.screenshotAlbum;
     s.libraryExport = j['libraryExport'] ?? s.libraryExport;
-    s.autoArtwork = j['autoArtwork'] ?? s.autoArtwork;
     s.toastNotifications = j['toastNotifications'] ?? s.toastNotifications;
     s.skinDebugging = j['skinDebugging'] ?? s.skinDebugging;
     s.reverseScreens = j['reverseScreens'] ?? s.reverseScreens;

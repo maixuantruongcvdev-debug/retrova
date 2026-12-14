@@ -11,7 +11,6 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/models.dart';
-import 'games_database.dart';
 import 'save_transfer.dart';
 import '../core/core_options.dart';
 import '../skins/controller_skin.dart';
@@ -23,10 +22,6 @@ class OrbitStore extends ChangeNotifier {
   final Directory root;
 
   late final SkinStore skins = SkinStore(root);
-
-  late final GamesDatabase gamesDatabase = GamesDatabase(
-    Directory('${root.path}/cache'),
-  );
 
   ControllerSkin? skinFor(
     GameSystem system, {
@@ -299,7 +294,6 @@ class OrbitStore extends ChangeNotifier {
     List<File> files,
     List<String> skipped,
   ) async {
-    final added = <Game>[];
     for (final f in files) {
       final base = f.uri.pathSegments.last;
       final dot = base.lastIndexOf('.');
@@ -319,30 +313,9 @@ class OrbitStore extends ChangeNotifier {
       );
       await f.copy(romFile(g).path);
       games.add(g);
-      added.add(g);
     }
     await save();
-    if (settings.autoArtwork && added.isNotEmpty) {
-      unawaited(_fetchArtwork(added));
-    }
     return skipped;
-  }
-
-  Future<void> _fetchArtwork(List<Game> added) async {
-    for (final g in added) {
-      if (!settings.autoArtwork) return;
-      try {
-        if (g.artworkPath != null || !games.contains(g)) continue;
-        final match = await gamesDatabase.exactMatch(g.system, g.name);
-        if (match == null) continue;
-        final png = await gamesDatabase.download(match);
-        if (png != null && g.artworkPath == null && games.contains(g)) {
-          await setArtwork(g, png);
-        }
-      } on Object {
-        return;
-      }
-    }
   }
 
   List<Game> gamesFor(GameSystem s) =>

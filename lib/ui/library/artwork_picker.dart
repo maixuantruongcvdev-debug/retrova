@@ -13,7 +13,6 @@ import '../../skins/retro_skins.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/orbit_kit.dart';
 import 'game_tiles.dart' show GameCover;
-import 'games_database_page.dart';
 
 Future<void> pickArtwork(BuildContext context, OrbitStore store, Game g) async {
   final source = await showActionSheet(
@@ -22,7 +21,6 @@ Future<void> pickArtwork(BuildContext context, OrbitStore store, Game g) async {
     actions: [
       const SheetAction('clipboard', 'Clipboard'),
       const SheetAction('photos', 'Photo Library'),
-      const SheetAction('database', 'Games Database'),
       const SheetAction('files', 'Files'),
       if (g.artworkPath != null)
         const SheetAction('reset', 'Use Generated Cover', destructive: true),
@@ -43,24 +41,6 @@ Future<void> pickArtwork(BuildContext context, OrbitStore store, Game g) async {
           context,
           'No Picture Copied',
           'Copy an image first, then try again.',
-        );
-      }
-      return;
-    }
-    await store.setArtwork(g, png);
-    return;
-  }
-  if (source == 'database') {
-    if (!context.mounted) return;
-    final entry = await pickFromGamesDatabase(context, store.gamesDatabase, g);
-    if (entry == null) return;
-    final png = await store.gamesDatabase.download(entry);
-    if (png == null) {
-      if (context.mounted) {
-        await inform(
-          context,
-          'Download Failed',
-          'The artwork could not be downloaded. Try again later.',
         );
       }
       return;

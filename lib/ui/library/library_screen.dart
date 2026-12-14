@@ -528,7 +528,7 @@ class _UpNext extends StatelessWidget {
                 radius: 12,
               ),
               title: f.challenge,
-              subtitle: 'Daily challenge · ${f.seconds} s',
+              subtitle: 'Timed challenge · ${f.seconds} s',
               label: 'Play ${f.challenge}',
               primary: false,
               onTap: () => playNow(context),
