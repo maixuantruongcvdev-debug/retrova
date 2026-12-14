@@ -2,6 +2,7 @@ import AVFoundation
 import AVKit
 import Flutter
 import Photos
+import StoreKit
 import UIKit
 import UniformTypeIdentifiers
 
@@ -42,6 +43,7 @@ import UniformTypeIdentifiers
       OrbitPdf.register(messenger: registrar.messenger())
       AppIcons.register(messenger: registrar.messenger())
       PhotoSaver.register(messenger: registrar.messenger())
+      StoreLink.register(messenger: registrar.messenger())
       ClipWriter.register(messenger: registrar.messenger())
       LinkFinder.register(messenger: registrar.messenger())
       if pending.1 == nil {
@@ -356,6 +358,34 @@ enum AppIcons {
         }
       case "current":
         result(UIApplication.shared.alternateIconName?.replacingOccurrences(of: "AppIcon-", with: ""))
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+}
+
+enum StoreLink {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "orbit/store", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "info":
+        result([
+          "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+          "system": UIDevice.current.systemVersion,
+        ])
+      case "rate":
+        let scene = UIApplication.shared.connectedScenes
+          .first { $0.activationState == .foregroundActive && $0 is UIWindowScene } as? UIWindowScene
+        if let scene {
+          if #available(iOS 16.0, *) {
+            StoreKit.AppStore.requestReview(in: scene)
+          } else {
+            SKStoreReviewController.requestReview(in: scene)
+          }
+        }
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

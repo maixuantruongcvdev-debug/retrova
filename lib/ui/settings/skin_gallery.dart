@@ -611,7 +611,7 @@ class SkinPage extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(28),
                     child: retro != null
-                        ? _PhonePreview(skin: retro!)
+                        ? RetroPhonePreview(skin: retro!)
                         : ColoredBox(
                             color: CupertinoColors.black,
                             child: Column(
@@ -659,9 +659,20 @@ class SkinPage extends StatelessWidget {
   }
 }
 
-class _PhonePreview extends StatelessWidget {
-  const _PhonePreview({required this.skin});
+class RetroPhonePreview extends StatelessWidget {
+  const RetroPhonePreview({
+    super.key,
+    required this.skin,
+    this.picture,
+    this.onChanged,
+  });
   final RetroSkin skin;
+
+  /// Shown on the screen instead of a plain colour.
+  final Widget? picture;
+
+  /// Makes the buttons work.
+  final ValueChanged<Set<PadButton>>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -701,7 +712,7 @@ class _PhonePreview extends StatelessWidget {
             ),
             Positioned.fromRect(
               rect: screen,
-              child: ColoredBox(color: lcd),
+              child: ClipRect(child: picture ?? ColoredBox(color: lcd)),
             ),
             Positioned(
               left: 0,
@@ -709,13 +720,14 @@ class _PhonePreview extends StatelessWidget {
               bottom: 0,
               height: padH,
               child: AbsorbPointer(
+                absorbing: onChanged == null,
                 child: ControllerPad(
                   system: skin.system,
                   landscape: false,
                   opacity: 1,
-                  haptics: false,
+                  haptics: onChanged != null,
                   theme: skin.id,
-                  onChanged: (_) {},
+                  onChanged: onChanged ?? (_) {},
                   onMenuDown: () {},
                   onMenuUp: () {},
                 ),

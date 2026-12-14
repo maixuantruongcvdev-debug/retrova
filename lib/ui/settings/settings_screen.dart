@@ -15,6 +15,7 @@ import '../../app_info.dart';
 import '../../core/achievements.dart';
 import '../../core/external_input.dart';
 import '../../core/gb_palettes.dart';
+import '../../platform/app_store.dart';
 import '../../platform/cloud_sync.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
@@ -23,6 +24,7 @@ import '../../skins/retro_skins.dart';
 import '../../skins/skin_store.dart';
 import '../game/controller_pad.dart';
 import '../game/screen_filter.dart';
+import '../welcome/welcome_screen.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/orbit_kit.dart';
 import 'skin_gallery.dart';
@@ -1958,8 +1960,28 @@ class AboutPage extends StatelessWidget {
           children: [
             KitTile(
               title: const Text('Version'),
-              trailing: const Text(orbitVersion, style: _dim),
+              trailing: Text(appVersion, style: _dim),
             ),
+            KitTile(
+              title: const Text('Welcome Tour'),
+              trailing: _chevron,
+              onTap: () => Navigator.of(
+                context,
+                rootNavigator: true,
+              ).push(welcomeRoute()),
+            ),
+            // The review page exists only once the app is on the App Store.
+            if (AppStore.instance.listed.value)
+              KitTile(
+                title: const Text('Rate Retrova'),
+                trailing: const OIcon(
+                  'star.fill',
+                  fallback: CupertinoIcons.star_fill,
+                  size: 18,
+                  color: OrbitColors.glow,
+                ),
+                onTap: AppStore.instance.writeReview,
+              ),
           ],
         ),
         KitSection(

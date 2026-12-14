@@ -13,6 +13,7 @@ import 'core/achievements.dart';
 import 'data/cover_maker.dart';
 import 'data/store.dart';
 import 'debug/bench.dart';
+import 'platform/app_store.dart';
 import 'platform/cloud_sync.dart';
 import 'platform/external_display.dart';
 import 'platform/handoff.dart';
@@ -24,12 +25,15 @@ import 'ui/game/game_screen.dart';
 import 'ui/settings/skin_gallery.dart';
 import 'ui/game/screen_filter.dart';
 import 'ui/library/library_screen.dart';
+import 'ui/welcome/splash.dart';
+import 'ui/welcome/welcome_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   final store = await OrbitStore.open();
   ScreenFilters.directory = Directory('${store.root.path}/filters');
+  await AppStore.instance.init();
   final windows = OrbitWindows.instance;
   await windows.init();
   await Hinge.instance.init();
@@ -48,6 +52,7 @@ Future<void> main() async {
     onHide: () => CoverMaker.instance.hidden = true,
     onResume: () async {
       CoverMaker.instance.hidden = false;
+      unawaited(AppStore.instance.check());
       await store.importDropped();
       await CloudSync.instance.syncIfEnabled(store);
     },
@@ -63,6 +68,7 @@ Future<void> main() async {
       initialRoute: kDebugMode && open.isNotEmpty ? '/play/$open' : null,
     ),
   );
+  if (benchSeconds == 0) unawaited(AppStore.instance.check());
   await HomeShortcuts.instance.init(store, navigator);
   await Handoff.instance.init(store, navigator);
   LibraryExport.instance.openSkin = openSkinPage;
@@ -116,9 +122,13 @@ class OrbitApp extends StatelessWidget {
           cupertinoDarkTheme: orbitCupertinoTheme,
           materialLightTheme: buildOrbitMaterialTheme(),
           materialDarkTheme: buildOrbitMaterialTheme(),
-          onGenerateInitialRoutes: initialRoute == null
-              ? null
-              : (name) => [_route(RouteSettings(name: name))],
+          onGenerateInitialRoutes: (name) => [
+            _route(RouteSettings(name: name)),
+            if (initialRoute == null && benchSeconds == 0) ...[
+              if (!store.settings.welcomed) welcomeRoute(),
+              splashRoute(),
+            ],
+          ],
           onGenerateRoute: _route,
         ),
       ),

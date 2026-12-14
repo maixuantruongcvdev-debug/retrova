@@ -77,6 +77,9 @@ class GameScreenState extends State<GameScreen>
   Duration _lastTick = Duration.zero;
   double _frameDebt = 0;
 
+  /// Seconds actually played, pauses left out.
+  double _played = 0;
+
   /// What one frame of this game costs, in milliseconds, smoothed.
   double _frameCost = 0;
   late final _FrameLoop _ticker;
@@ -369,6 +372,7 @@ class GameScreenState extends State<GameScreen>
     _lastTick = elapsed;
     if (benchSeconds > 0) Bench.elapsed(dt);
     if (_paused) return;
+    _played += dt.clamp(0, 0.1);
     _frameDebt = (_frameDebt + dt.clamp(0, 0.1) * core.fps).clamp(0, 4);
     var due = _frameDebt.floor();
     if (due == 0) return;
@@ -640,6 +644,9 @@ class GameScreenState extends State<GameScreen>
   Future<void> benchExit() => _exitToLibrary();
 
   static GameScreenState? current;
+
+  /// How long the game that closed last was played.
+  static Duration lastSession = Duration.zero;
 
   Future<void> close() => _exitToLibrary();
 
@@ -919,6 +926,7 @@ class GameScreenState extends State<GameScreen>
   @override
   void dispose() {
     if (current == this) current = null;
+    lastSession = Duration(seconds: _played.round());
     _frameNote.dispose();
     if (_core?.supportsLink ?? false) unawaited(LinkCable.instance.close(core));
     _life.dispose();

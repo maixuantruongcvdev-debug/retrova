@@ -50,7 +50,7 @@ class GameCover extends StatelessWidget {
     final making = art == null && CoverMaker.instance.expects(game);
     final generated = CustomPaint(
       painter: drawn
-          ? const _SignalCoverPainter()
+          ? const SignalCoverPainter()
           : _PixelCoverPainter(game.name, game.system.tint, blank: making),
       child: making
           ? const Center(
@@ -82,8 +82,8 @@ class GameCover extends StatelessWidget {
 }
 
 /// The Signal challenge as an 8-bit title screen: start lights on green.
-class _SignalCoverPainter extends CustomPainter {
-  const _SignalCoverPainter();
+class SignalCoverPainter extends CustomPainter {
+  const SignalCoverPainter();
 
   static const _colors = {
     '*': Color(0xFFF4F4FF),
@@ -161,7 +161,7 @@ class _SignalCoverPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SignalCoverPainter old) => false;
+  bool shouldRepaint(covariant SignalCoverPainter old) => false;
 }
 
 class _PixelCoverPainter extends CustomPainter {

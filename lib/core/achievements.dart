@@ -6,9 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:orbit_cores/orbit_cores.dart';
 
+import '../app_info.dart';
 import '../models/models.dart';
-
-const orbitVersion = '1.0.0';
 
 class Achievement {
   const Achievement(
@@ -225,7 +224,7 @@ class RetroAchievements extends ChangeNotifier {
   }) {
     final version = RegExp(r'\d+(\.\d+)+').firstMatch(os)?[0];
     return [
-      'Retrova/$orbitVersion',
+      'Retrova/$appVersion',
       if (version != null) '(iOS $version)',
       ?core,
       if (rcheevos.isNotEmpty) rcheevos,

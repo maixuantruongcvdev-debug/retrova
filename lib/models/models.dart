@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/rating_moment.dart';
+
 enum GameSystem {
   nes(
     'NES',
@@ -446,6 +448,11 @@ class OrbitSettings {
 
   bool achievementsHardcore = false;
 
+  /// The welcome tour was finished or skipped.
+  bool welcomed = false;
+
+  RatingMoment rating = RatingMoment();
+
   String filterFor(GameSystem s) => screenFilters[s.name] ?? screenFilter;
 
   double fastForwardFor(Game g) =>
@@ -498,6 +505,8 @@ class OrbitSettings {
     'controllerSkins': controllerSkins,
     'gbPalette': gbPalette,
     'achievementsHardcore': achievementsHardcore,
+    'welcomed': welcomed,
+    'rating': rating.toJson(),
   };
 
   static OrbitSettings fromJson(Map<String, dynamic> j) {
@@ -572,6 +581,8 @@ class OrbitSettings {
     s.gbPalette = j['gbPalette'] ?? s.gbPalette;
     s.achievementsHardcore =
         j['achievementsHardcore'] ?? s.achievementsHardcore;
+    s.welcomed = j['welcomed'] ?? s.welcomed;
+    s.rating = RatingMoment.fromJson(j['rating'] ?? const {});
     return s;
   }
 }

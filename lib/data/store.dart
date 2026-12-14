@@ -166,22 +166,35 @@ class OrbitStore extends ChangeNotifier {
           (k, v) => MapEntry(k as String, DateTime.parse(v as String)),
         ),
       );
+      // Whoever already has games knows their way around.
+      if (games.isNotEmpty) settings.welcomed = true;
     } catch (e) {
       log('Failed to read library: $e');
+      // The next save would write over it.
+      await _db.copy('${_db.path}.damaged');
     }
   }
 
-  Future<void> save() async {
+  Future<void> _saving = Future.value();
+
+  Future<void> save() {
     notifyListeners();
-    await _db.writeAsString(
-      jsonEncode({
+    final text = jsonEncode({
         'games': games.map((g) => g.toJson()).toList(),
         'states': states.map((s) => s.toJson()).toList(),
         'cheats': cheats.map((c) => c.toJson()).toList(),
         'settings': settings.toJson(),
         'deleted': deleted.map((k, v) => MapEntry(k, v.toIso8601String())),
-      }),
-    );
+      });
+    // One at a time, and into a new file that then takes the old one's place:
+    // iOS can end the app in the middle of a write.
+    return _saving = _saving.then((_) => _write(text), onError: (_) => _write(text));
+  }
+
+  Future<void> _write(String text) async {
+    final fresh = File('${_db.path}.new');
+    await fresh.writeAsString(text, flush: true);
+    await fresh.rename(_db.path);
   }
 
   void log(String message) {

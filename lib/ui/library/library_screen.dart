@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -7,14 +8,19 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 
 import '../../app/theme.dart';
+import '../../app_info.dart';
 import '../guide/guide_screen.dart';
 import '../../challenge/challenge.dart';
 import '../../challenge/play_now.dart';
+import '../../data/rating_moment.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
+import '../../platform/app_store.dart';
 import '../challenge/results_sheet.dart';
+import '../game/game_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/skin_gallery.dart';
+import '../welcome/update_screen.dart';
 import '../widgets/motion.dart';
 import '../widgets/orbit_kit.dart';
 import 'game_tiles.dart';
@@ -64,8 +70,60 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   DateTime _filterChangedAt = DateTime(0);
 
+  bool _current = false;
+  bool _updateSeen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppStore.instance.update.addListener(_offerUpdate);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (current == _current) return;
+    _current = current;
+    if (!current) return;
+    _offerUpdate();
+    unawaited(_rate());
+  }
+
+  /// Only ever in front of the library, so a running game is left alone.
+  void _offerUpdate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final release = AppStore.instance.update.value;
+      if (release == null || !mounted || !_current) return;
+      if (_updateSeen && !release.required) return;
+      _updateSeen = true;
+      Navigator.of(context).push(updateRoute(release));
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// After a game, once the library has settled.
+  Future<void> _rate() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (!mounted || !_current) return;
+    final played = GameScreenState.lastSession;
+    GameScreenState.lastSession = Duration.zero;
+    if (played < RatingMoment.minSession) return;
+    final store = StoreScope.read(context);
+    final ask =
+        AppStore.instance.update.value == null &&
+        store.settings.rating.ended(
+          played,
+          now: DateTime.now(),
+          version: appVersion,
+        );
+    await store.save();
+    if (ask) await AppStore.instance.askForRating();
+  }
+
   @override
   void dispose() {
+    AppStore.instance.update.removeListener(_offerUpdate);
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
