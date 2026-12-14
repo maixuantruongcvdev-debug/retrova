@@ -36,7 +36,7 @@ authors and keep their own licenses:
 | ClownMDEmu (`3f64db7`) | Genesis / Mega Drive | AGPL-3.0-or-later | https://github.com/Clownacy/clownmdemu-libretro | none |
 | melonDS 0.9.3 | DS | GPL-3.0-or-later | https://github.com/libretro/melonDS | `src/SPI.cpp`, `src/Wifi.cpp`, `src/libretro/libretro.cpp`, `src/libretro/platform.cpp`; added `src/libretro/orbit_lan.cpp`, `src/libretro/LAN_Socket.h` |
 | libslirp 4.8.0 (in melonDS) | | BSD-3-Clause | https://gitlab.freedesktop.org/slirp/libslirp | `src/libslirp.h`; added `glib/` |
-| Mupen64Plus-Next (`8623e49`) | N64 | GPL-2.0-or-later, parts GPL-3.0 | https://github.com/libretro/mupen64plus-libretro-nx | `custom/mupen64plus-core/plugin/audio_libretro/audio_backend_libretro.c`, `mupen64plus-core/src/device/rcp/ai/ai_controller.c` |
+| Mupen64Plus-Next (`8623e49`) | N64 | GPL-2.0-or-later, parts GPL-3.0 | https://github.com/libretro/mupen64plus-libretro-nx | `custom/mupen64plus-core/plugin/audio_libretro/audio_backend_libretro.c`, `libretro/libretro.c`, `mupen64plus-core/src/device/rcp/ai/ai_controller.c` |
 | rcheevos 12.5.0 (`5a109c7`) | achievements | MIT | https://github.com/RetroAchievements/rcheevos | none |
 
 Each changed file says so on its first line.

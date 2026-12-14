@@ -1,3 +1,4 @@
+/* Modified for Retrova, 2026: frees the core thread when the core shuts down. */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *   Mupen64plus-Next - libretro.c                                         *
  *   Copyright (C) 2020 M4xw <m4x@m4xw.net>                                *
@@ -744,6 +745,14 @@ void retro_deinit(void)
            co_switch(game_thread); /* Let the core thread finish */
            CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL);
        }
+    }
+    load_game_successful = false;
+
+    /* The core thread is finished or was never started */
+    if (game_thread)
+    {
+       co_delete(game_thread);
+       game_thread = NULL;
     }
 
     CoreShutdown();

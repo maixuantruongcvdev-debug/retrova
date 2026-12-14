@@ -25,6 +25,7 @@
 
 static bool g_inited = false;
 static bool g_loaded = false;
+static bool g_ran = false;
 static enum retro_pixel_format g_format = RETRO_PIXEL_FORMAT_0RGB1555;
 static struct retro_system_av_info g_av;
 static uint32_t g_pad = 0;
@@ -605,10 +606,15 @@ static bool load_game(const struct retro_game_info *games, size_t count) {
   }
 #endif
   g_loaded = true;
+  g_ran = false;
   return true;
 }
 
 void orbit_unload(void) {
+#if ORBIT_HW_RENDER
+  // The N64 core can only be stopped once it has started.
+  if (g_loaded && g_hw_on && !g_ran) orbit_run_frame();
+#endif
   audio_close();
   mic_close();
   atomic_store(&g_mic_enabled, false);
@@ -621,6 +627,14 @@ void orbit_unload(void) {
   if (g_loaded) {
     retro_unload_game();
     g_loaded = false;
+#if ORBIT_HW_RENDER
+    // The N64 core stops the game and lets go of it only here; without this
+    // the next N64 game is refused.
+    if (g_hw_on) {
+      retro_deinit();
+      g_inited = false;
+    }
+#endif
   }
   free(g_descs);
   g_descs = NULL;
@@ -690,6 +704,7 @@ void orbit_run_frame(void) {
   }
 #endif
   retro_run();
+  g_ran = true;
   orbit_ra_do_frame();
 }
 
