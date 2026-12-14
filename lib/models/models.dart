@@ -377,8 +377,6 @@ class Cheat {
 
 enum PauseButtonPlacement { top, bottom }
 
-enum SyncService { folder, googleDrive, dropbox }
-
 class OrbitSettings {
   bool buttonHaptics = true;
   bool stickHaptics = true;
@@ -400,9 +398,6 @@ class OrbitSettings {
   String? syncBookmark;
   String? syncFolderName;
 
-  SyncService syncService = SyncService.folder;
-
-  String? syncAccount;
   DateTime? lastSync;
   String wfcServer = 'None';
   String appIcon = 'Retrova';
@@ -422,9 +417,9 @@ class OrbitSettings {
 
   bool dsMicrophone = true;
 
-  String? seenWhatsNew;
   bool screenshotAlbum = false;
   bool libraryExport = false;
+  bool autoArtwork = false;
   bool toastNotifications = true;
   bool skinDebugging = false;
   bool reverseScreens = false;
@@ -473,8 +468,6 @@ class OrbitSettings {
     'syncEnabled': syncEnabled,
     'syncBookmark': syncBookmark,
     'syncFolderName': syncFolderName,
-    'syncService': syncService.name,
-    'syncAccount': syncAccount,
     'lastSync': lastSync?.toIso8601String(),
     'wfcServer': wfcServer,
     'appIcon': appIcon,
@@ -488,9 +481,9 @@ class OrbitSettings {
     'statusBarInGame': statusBarInGame,
     'pauseWhenInactive': pauseWhenInactive,
     'dsMicrophone': dsMicrophone,
-    'seenWhatsNew': seenWhatsNew,
     'screenshotAlbum': screenshotAlbum,
     'libraryExport': libraryExport,
+    'autoArtwork': autoArtwork,
     'toastNotifications': toastNotifications,
     'skinDebugging': skinDebugging,
     'reverseScreens': reverseScreens,
@@ -529,11 +522,6 @@ class OrbitSettings {
     s.syncEnabled = j['syncEnabled'] ?? s.syncEnabled;
     s.syncBookmark = j['syncBookmark'];
     s.syncFolderName = j['syncFolderName'];
-    s.syncService = SyncService.values.firstWhere(
-      (v) => v.name == j['syncService'],
-      orElse: () => SyncService.folder,
-    );
-    s.syncAccount = j['syncAccount'];
     s.lastSync = j['lastSync'] == null ? null : DateTime.parse(j['lastSync']);
     s.wfcServer = j['wfcServer'] ?? s.wfcServer;
     s.appIcon = j['appIcon'] ?? s.appIcon;
@@ -552,9 +540,9 @@ class OrbitSettings {
     s.statusBarInGame = j['statusBarInGame'] ?? s.statusBarInGame;
     s.pauseWhenInactive = j['pauseWhenInactive'] ?? s.pauseWhenInactive;
     s.dsMicrophone = j['dsMicrophone'] ?? s.dsMicrophone;
-    s.seenWhatsNew = j['seenWhatsNew'];
     s.screenshotAlbum = j['screenshotAlbum'] ?? s.screenshotAlbum;
     s.libraryExport = j['libraryExport'] ?? s.libraryExport;
+    s.autoArtwork = j['autoArtwork'] ?? s.autoArtwork;
     s.toastNotifications = j['toastNotifications'] ?? s.toastNotifications;
     s.skinDebugging = j['skinDebugging'] ?? s.skinDebugging;
     s.reverseScreens = j['reverseScreens'] ?? s.reverseScreens;

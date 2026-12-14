@@ -15,7 +15,6 @@ import '../../app_info.dart';
 import '../../core/achievements.dart';
 import '../../core/external_input.dart';
 import '../../core/gb_palettes.dart';
-import '../../platform/cloud_auth.dart';
 import '../../platform/cloud_sync.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
@@ -1437,6 +1436,21 @@ class ExtrasPage extends StatelessWidget {
           ],
         ),
         AdaptiveFormSection.insetGrouped(
+          header: const Text('ARTWORK'),
+          footer: const Text(
+            'When you add a game, look for box art with the same name in the '
+            'Games Database on GitHub and download it. Off, you pick artwork '
+            'yourself with Change Artwork.',
+          ),
+          children: [
+            _toggle(
+              'Find Artwork Automatically',
+              s.autoArtwork,
+              (v) => _set(context, (s) => s.autoArtwork = v),
+            ),
+          ],
+        ),
+        AdaptiveFormSection.insetGrouped(
           header: const Text('LIBRARY PAGES'),
           footer: const Text(
             'Choose which extra pages appear before the console pages in your library.',
@@ -1511,21 +1525,8 @@ class SyncPage extends StatelessWidget {
     return '${t.day}/${t.month}/${t.year}';
   }
 
-  static String serviceName(SyncService s) => switch (s) {
-    SyncService.googleDrive => 'Google Drive',
-    SyncService.dropbox => 'Dropbox',
-    SyncService.folder => 'Files Folder',
-  };
-
-  /// Cloud services only show up in builds that have an app ID for them.
-  static List<SyncService> services(SyncService current) => [
-    for (final v in SyncService.values)
-      if (v == current || (CloudAuth.of(v)?.configured ?? true)) v,
-  ];
-
   static String summary(OrbitSettings s) {
     if (!s.syncEnabled) return 'Off';
-    if (s.syncService != SyncService.folder) return serviceName(s.syncService);
     return switch (s.syncFolderName) {
       'com~apple~CloudDocs' => 'iCloud Drive',
       final n? => n,
@@ -1533,37 +1534,10 @@ class SyncPage extends StatelessWidget {
     };
   }
 
-  static Future<void> _use(
-    BuildContext context,
-    OrbitStore store,
-    SyncService service,
-  ) async {
-    final sync = CloudSync.instance;
-    final s = store.settings;
-    if (service == SyncService.folder) {
-      if (s.syncService != SyncService.folder) {
-        await sync.signOut(store);
-        s.syncService = SyncService.folder;
-        await store.save();
-      }
-      if (s.syncBookmark == null && !await sync.chooseFolder(store)) return;
-    } else {
-      final auth = CloudAuth.of(service)!;
-      if (!auth.configured) {
-        if (context.mounted) {
-          await inform(
-            context,
-            '${serviceName(service)} Unavailable',
-            'Sync with a folder in Files instead.',
-          );
-        }
-        return;
-      }
-      if (s.syncService == service && s.syncAccount != null) return;
-      if (s.syncService != SyncService.folder) await sync.signOut(store);
-      if (!await sync.signIn(store, service)) return;
+  static Future<void> _chooseAndSync(OrbitStore store) async {
+    if (await CloudSync.instance.chooseFolder(store)) {
+      await CloudSync.instance.syncNow(store);
     }
-    await sync.syncNow(store);
   }
 
   @override
@@ -1571,12 +1545,6 @@ class SyncPage extends StatelessWidget {
     final store = StoreScope.of(context);
     final s = store.settings;
     final sync = CloudSync.instance;
-    final cloud = s.syncService != SyncService.folder;
-    final available = services(s.syncService);
-    final cloudNames = [
-      for (final v in available)
-        if (v != SyncService.folder) '${serviceName(v)}, ',
-    ].join().replaceFirst(RegExp(r', $'), ' or ');
     const dim = TextStyle(color: OrbitColors.textDim);
     return ListenableBuilder(
       listenable: sync,
@@ -1586,8 +1554,7 @@ class SyncPage extends StatelessWidget {
           AdaptiveFormSection.insetGrouped(
             footer: Text(
               'Keep games, save files, save states and cheats in step across '
-              'your devices, through ${cloudNames}a folder in '
-              'Files (like iCloud Drive).',
+              'your devices, through a folder in Files (like iCloud Drive).',
             ),
             children: [
               _toggle(
@@ -1596,7 +1563,7 @@ class SyncPage extends StatelessWidget {
                 (v) async {
                   _set(context, (s) => s.syncEnabled = v);
                   if (v && !CloudSync.ready(s)) {
-                    await _use(context, store, s.syncService);
+                    await _chooseAndSync(store);
                   }
                   await sync.syncIfEnabled(store);
                 },
@@ -1612,77 +1579,23 @@ class SyncPage extends StatelessWidget {
                 sync.lastError ??
                     (sync.lastReport != null
                         ? 'Last sync: ${sync.lastReport}.'
-                        : cloud
-                        ? 'Retrova keeps everything in its own app folder, '
-                              'apart from your other files.'
                         : 'Retrova keeps everything in a "Retrova Library" '
                               'folder inside the folder you choose.'),
               ),
               children: [
-                if (available.length > 1)
-                  AdaptiveListTile(
-                    leading: const SettingsIcon(
-                      'externaldrive.fill.badge.icloud',
-                      CupertinoIcons.cloud,
-                    ),
-                    title: const Text('Service'),
-                    trailing: ChoiceButton<SyncService>(
-                      title: 'Sync With',
-                      label: serviceName(s.syncService),
-                      items: [
-                        for (final v in available)
-                          Choice(
-                            serviceName(v),
-                            v,
-                            selected: s.syncService == v,
-                          ),
-                      ],
-                      onSelected: (v) => _use(context, store, v),
-                    ),
+                AdaptiveListTile(
+                  leading: const SettingsIcon(
+                    'folder.fill',
+                    CupertinoIcons.folder_fill,
                   ),
-                if (cloud)
-                  AdaptiveListTile(
-                    leading: const SettingsIcon(
-                      'person.crop.circle.fill',
-                      CupertinoIcons.person_crop_circle_fill,
-                    ),
-                    title: const Text('Account'),
-                    trailing: Text(s.syncAccount ?? 'Sign In…', style: dim),
-                    onTap: () async {
-                      if (s.syncAccount == null) {
-                        await _use(context, store, s.syncService);
-                        return;
-                      }
-                      final out = await confirm(
-                        context,
-                        'Sign Out?',
-                        'Retrova stops syncing with ${s.syncAccount}. Your '
-                            'games stay on this device and in '
-                            '${serviceName(s.syncService)}.',
-                        action: 'Sign Out',
-                        destructive: true,
-                      );
-                      if (out) await sync.signOut(store);
-                    },
-                  )
-                else
-                  AdaptiveListTile(
-                    leading: const SettingsIcon(
-                      'folder.fill',
-                      CupertinoIcons.folder_fill,
-                    ),
-                    title: const Text('Folder'),
-                    trailing: Text(switch (s.syncFolderName) {
-                      null => 'Choose…',
-                      'com~apple~CloudDocs' => 'iCloud Drive',
-                      final n => n,
-                    }, style: dim),
-                    onTap: () async {
-                      if (await sync.chooseFolder(store)) {
-                        await sync.syncNow(store);
-                      }
-                    },
-                  ),
+                  title: const Text('Folder'),
+                  trailing: Text(switch (s.syncFolderName) {
+                    null => 'Choose…',
+                    'com~apple~CloudDocs' => 'iCloud Drive',
+                    final n => n,
+                  }, style: dim),
+                  onTap: () => _chooseAndSync(store),
+                ),
                 AdaptiveListTile(
                   leading: const SettingsIcon(
                     'arrow.triangle.2.circlepath',

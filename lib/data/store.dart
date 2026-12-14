@@ -28,8 +28,6 @@ class OrbitStore extends ChangeNotifier {
     Directory('${root.path}/cache'),
   );
 
-  bool autoArtwork = false;
-
   ControllerSkin? skinFor(
     GameSystem system, {
     required bool landscape,
@@ -324,12 +322,15 @@ class OrbitStore extends ChangeNotifier {
       added.add(g);
     }
     await save();
-    if (autoArtwork && added.isNotEmpty) unawaited(_fetchArtwork(added));
+    if (settings.autoArtwork && added.isNotEmpty) {
+      unawaited(_fetchArtwork(added));
+    }
     return skipped;
   }
 
   Future<void> _fetchArtwork(List<Game> added) async {
     for (final g in added) {
+      if (!settings.autoArtwork) return;
       try {
         if (g.artworkPath != null || !games.contains(g)) continue;
         final match = await gamesDatabase.exactMatch(g.system, g.name);

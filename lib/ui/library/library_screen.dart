@@ -18,7 +18,6 @@ import '../settings/skin_gallery.dart';
 import '../widgets/motion.dart';
 import '../widgets/orbit_kit.dart';
 import 'game_tiles.dart';
-import 'whats_new.dart';
 
 const _dim = Color(0x99EBEBF5);
 const _card = Color(0xFF111114);
@@ -64,14 +63,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   _Filter _filter = const _All();
 
   DateTime _filterChangedAt = DateTime(0);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showWhatsNewIfNeeded(context, StoreScope.read(context));
-    });
-  }
 
   @override
   void dispose() {

@@ -236,6 +236,18 @@ class GameScreenState extends State<GameScreen>
       options: options,
       slot2: slot2,
     );
+    if (_core == null) {
+      await inform(
+        context,
+        'Could Not Open Game',
+        '"${widget.game.name}" may be damaged or not a '
+            '${system.fullName} game. Your saves were not changed.',
+      );
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        await _leave();
+      }
+      return;
+    }
     final sav = store.saveFile(widget.game);
     if (!_timed && await sav.exists()) {
       core.importSaveFile(await sav.readAsBytes());
@@ -1029,6 +1041,7 @@ class GameScreenState extends State<GameScreen>
   }
 
   Future<void> _exitToLibrary() async {
+    if (_core == null) return;
     if (_timed) {
       if (mounted) await _leave();
       return;

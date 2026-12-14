@@ -1,6 +1,5 @@
 import AVFoundation
 import AVKit
-import AuthenticationServices
 import Flutter
 import Photos
 import UIKit
@@ -40,7 +39,6 @@ import UniformTypeIdentifiers
       OrbitHinge.register(registrar: registrar)
       registrar.register(GlassPanelFactory(messenger: registrar.messenger()), withId: "orbit/glass_panel")
       registrar.register(GlassKeyFactory(messenger: registrar.messenger()), withId: "orbit/glass_key")
-      OrbitAuth.register(registrar: registrar)
       OrbitPdf.register(messenger: registrar.messenger())
       AppIcons.register(messenger: registrar.messenger())
       PhotoSaver.register(messenger: registrar.messenger())
@@ -587,50 +585,6 @@ final class OrbitHinge: NSObject {
       view.addInteraction(i)
       interaction = i
     }
-  }
-}
-
-final class OrbitAuth: NSObject, ASWebAuthenticationPresentationContextProviding {
-  private static var all: [OrbitAuth] = []
-  private weak var viewController: UIViewController?
-  private var session: ASWebAuthenticationSession?
-
-  static func register(registrar: FlutterPluginRegistrar) {
-    let channel = FlutterMethodChannel(name: "orbit/auth", binaryMessenger: registrar.messenger())
-    let auth = OrbitAuth()
-    auth.viewController = registrar.viewController
-    all.append(auth)
-    channel.setMethodCallHandler { call, result in
-      guard call.method == "start",
-            let args = call.arguments as? [String: Any],
-            let page = (args["url"] as? String).flatMap(URL.init(string:)),
-            let scheme = args["scheme"] as? String
-      else { return result(FlutterMethodNotImplemented) }
-      auth.start(page: page, scheme: scheme, result: result)
-    }
-  }
-
-  private func start(page: URL, scheme: String, result: @escaping FlutterResult) {
-    session?.cancel()
-    let session = ASWebAuthenticationSession(url: page, callbackURLScheme: scheme) {
-      [weak self] url, error in
-      self?.session = nil
-      if let url { return result(url.absoluteString) }
-      if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-        return result(nil)
-      }
-      result(FlutterError(code: "auth", message: error?.localizedDescription, details: nil))
-    }
-    session.presentationContextProvider = self
-    self.session = session
-    if !session.start() {
-      self.session = nil
-      result(FlutterError(code: "auth", message: "Couldn't open the sign-in page.", details: nil))
-    }
-  }
-
-  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-    viewController?.view.window ?? ASPresentationAnchor()
   }
 }
 
