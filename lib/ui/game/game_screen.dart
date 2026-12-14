@@ -212,6 +212,7 @@ class GameScreenState extends State<GameScreen>
     final romFile = store.romFile(widget.game);
     final rom = await romFile.readAsBytes();
     final system = widget.game.system;
+    _inColor = system == GameSystem.gbc && !isOriginalGameBoy(rom);
     final options = coreOptions(
       widget.game,
       rom,
@@ -1561,16 +1562,20 @@ class GameScreenState extends State<GameScreen>
 
   bool _booted = false;
 
+  /// Whether this is a Game Boy Color game.
+  bool _inColor = false;
+
   String _filterName(OrbitSettings s) {
+    const green = 'Original Game Boy', color = 'Handheld LCD';
     final system = widget.game.system;
+    if (s.screenFilters.containsKey(system.name) || s.screenFilter != 'Off') {
+      final chosen = s.filterFor(system);
+      // Signal is played by colour, so it is never shown in green.
+      return chosen == green && CoverMaker.drawn(widget.game) ? color : chosen;
+    }
     final name =
-        s.screenFilters.containsKey(system.name) || s.screenFilter != 'Off'
-        ? s.filterFor(system)
-        : RetroSkin.byId(skinIdFor(s, widget.game))?.defaultFilter ?? 'Off';
-    // Signal is played by colour, and this filter turns every colour green.
-    return name == 'Original Game Boy' && CoverMaker.drawn(widget.game)
-        ? 'Handheld LCD'
-        : name;
+        RetroSkin.byId(skinIdFor(s, widget.game))?.defaultFilter ?? 'Off';
+    return name == green && _inColor ? color : name;
   }
 
   Rect _retroScreenRect(
