@@ -717,16 +717,15 @@ class RetroShellPainter extends CustomPainter {
     }
     if (gb) {
       final y = b.top + 14;
-      const label = 'DOT MATRIX · RETROVA SOUND';
       _text(
         canvas,
-        f == RetroFamily.color ? 'RETROVA COLOR' : label,
+        'RETROVA',
         Offset(b.center.dx, y),
         8.5,
         const Color(0xFFC9C9D2),
         spacing: 1.2,
       );
-      final half = f == RetroFamily.color ? 47.0 : 82.0;
+      const half = 30.0;
       canvas.drawRect(
         Rect.fromLTRB(b.left + 12, y - 1, b.center.dx - half - 8, y + 1),
         Paint()..color = const Color(0xFF8F1E50),
@@ -761,39 +760,19 @@ class RetroShellPainter extends CustomPainter {
   }
 
   void _wordmark(Canvas canvas, Rect s) {
-    final family = switch (skin.family) {
-      RetroFamily.pocket => 'POCKET',
-      RetroFamily.color => 'COLOR',
-      RetroFamily.advance => 'ADVANCE',
-      RetroFamily.flip => 'SP',
-      _ => null,
-    };
-    if (family == null) return;
+    if (!skin.handheld || skin.family == RetroFamily.ds) return;
     final gb =
         skin.family == RetroFamily.pocket || skin.family == RetroFamily.color;
     final y = s.bottom + (gb ? 36 : 28);
     final tp = TextPainter(
       text: TextSpan(
-        children: [
-          TextSpan(
-            text: 'Retrova ',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              fontStyle: FontStyle.italic,
-              color: skin.ink,
-            ),
-          ),
-          TextSpan(
-            text: family,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 4,
-              color: skin.ink,
-            ),
-          ),
-        ],
+        text: 'Retrova',
+        style: TextStyle(
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          fontStyle: FontStyle.italic,
+          color: skin.ink,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
