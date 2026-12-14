@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
@@ -228,6 +229,7 @@ class _ShopBodyState extends State<_ShopBody> {
               onTap: () => _use(k.id, [system]),
               onLongPress: () => openSkinPage(context, k.id),
               preview: RetroSkinPreview(skin: k),
+              radius: RetroSkinPreview.radiusOf(k.family),
             ),
         ],
       ),
@@ -282,15 +284,17 @@ class _Grid extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => GridView.count(
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    crossAxisCount: 2,
-    mainAxisSpacing: 16,
-    crossAxisSpacing: 14,
-    childAspectRatio: 1.08,
-    children: children,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      crossAxisCount: math.max(2, c.maxWidth ~/ 240),
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 14,
+      childAspectRatio: 1.08,
+      children: children,
+    ),
   );
 }
 
@@ -302,6 +306,7 @@ class _SkinCard extends StatelessWidget {
     required this.onTap,
     required this.preview,
     this.onLongPress,
+    this.radius = const BorderRadius.all(Radius.circular(16)),
   });
   final String name;
   final String detail;
@@ -310,6 +315,7 @@ class _SkinCard extends StatelessWidget {
   final Widget preview;
 
   final VoidCallback? onLongPress;
+  final BorderRadius radius;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +341,7 @@ class _SkinCard extends StatelessWidget {
                         duration: Motion.fast,
                         curve: Motion.curve,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: radius,
                           border: Border.all(
                             color: selected
                                 ? OrbitColors.glow

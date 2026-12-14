@@ -9,7 +9,7 @@ class CustomizeControlsPage extends StatelessWidget {
     return _Page(
       title: 'Customize Controls',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Change which controller buttons and keyboard keys press each button, '
             'or map them to Retrova actions such as Fast Forward and Quick Save.',
@@ -105,7 +105,7 @@ class _ControlMappingPageState extends State<ControlMappingPage> {
             },
           ),
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('BUTTONS'),
           footer: const Text(
             'Tap a button, then press the input you want for it.',
@@ -115,7 +115,7 @@ class _ControlMappingPageState extends State<ControlMappingPage> {
               if (!inputActions.contains(t)) _row(map, t),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('ACTIONS'),
           footer: Text(
             _kind == 'pad'
@@ -125,9 +125,9 @@ class _ControlMappingPageState extends State<ControlMappingPage> {
           children: [for (final t in inputActions) _row(map, t)],
         ),
         if (custom)
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             children: [
-              AdaptiveListTile(
+              KitTile(
                 title: const Text(
                   'Reset to Defaults',
                   style: TextStyle(color: OrbitColors.danger),
@@ -140,12 +140,12 @@ class _ControlMappingPageState extends State<ControlMappingPage> {
     );
   }
 
-  AdaptiveListTile _row(Map<String, String> map, String target) {
+  KitTile _row(Map<String, String> map, String target) {
     final inputs = [
       for (final e in map.entries)
         if (e.value == target) _inputLabel(e.key),
     ];
-    return AdaptiveListTile(
+    return KitTile(
       title: Text(targetLabel(system, target)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

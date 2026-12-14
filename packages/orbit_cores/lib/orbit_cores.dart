@@ -73,6 +73,18 @@ abstract final class RetroPad {
   static const r3 = 1 << 15;
 }
 
+/// A flag in native memory, so another isolate can be asked to stop while it
+/// is busy in a loop.
+class SharedFlag {
+  SharedFlag() : _p = calloc<Uint8>();
+  SharedFlag.fromAddress(int address) : _p = Pointer.fromAddress(address);
+
+  final Pointer<Uint8> _p;
+  int get address => _p.address;
+  bool get value => _p.value != 0;
+  set value(bool on) => _p.value = on ? 1 : 0;
+}
+
 class RetroCore {
   RetroCore._(this.name, this._api, {Map<String, String> defaults = const {}})
     : _defaults = defaults;

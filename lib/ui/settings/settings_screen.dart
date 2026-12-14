@@ -184,7 +184,7 @@ class _Page extends StatelessWidget {
   }
 }
 
-AdaptiveListTile _nav(
+KitTile _nav(
   BuildContext context,
   String title,
   String symbol,
@@ -192,7 +192,7 @@ AdaptiveListTile _nav(
   Widget page, {
   String? value,
 }) {
-  return AdaptiveListTile(
+  return KitTile(
     leading: SettingsIcon(symbol, fallback),
     title: Text(title),
     trailing: Row(
@@ -207,14 +207,14 @@ AdaptiveListTile _nav(
   );
 }
 
-AdaptiveListTile _toggle(
+KitTile _toggle(
   String title,
   bool value,
   ValueChanged<bool> onChanged, {
   String? symbol,
   IconData? fallback,
 }) {
-  return AdaptiveListTile(
+  return KitTile(
     leading: symbol == null ? null : SettingsIcon(symbol, fallback!),
     title: Text(title),
     trailing: AdaptiveSwitch(
@@ -225,13 +225,13 @@ AdaptiveListTile _toggle(
   );
 }
 
-AdaptiveListTile _check(
+KitTile _check(
   String title,
   bool selected,
   VoidCallback onTap, {
   String? subtitle,
 }) {
-  return AdaptiveListTile(
+  return KitTile(
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle),
     trailing: selected ? _checkmark : null,
@@ -330,7 +330,7 @@ class SettingsScreen extends StatelessWidget {
               KitRow(
                 symbol: 'paintpalette.fill',
                 fallback: CupertinoIcons.paintbrush_fill,
-                title: 'Controller Look',
+                title: 'Skins',
                 value: s.systemSkins.isEmpty ? 'Classic' : 'Custom',
                 onTap: () => _push(context, const SkinsPage()),
                 selected: _shown(context, SkinsPage),
@@ -485,14 +485,14 @@ class ControllersPage extends StatelessWidget {
     return _Page(
       title: 'Controllers',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Pair Bluetooth controllers in the Settings app; they show up here automatically. '
             'Keyboards: arrows, Z X A S, Q W, Return for Start, Space for Select, Esc for the menu.',
           ),
           children: [
             for (final p in [1, 2, 3, 4])
-              AdaptiveListTile(
+              KitTile(
                 leading: const SettingsIcon(
                   'person.fill',
                   CupertinoIcons.person_fill,
@@ -516,7 +516,7 @@ class ControllersPage extends StatelessWidget {
               ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
             _nav(
               context,
@@ -542,7 +542,7 @@ class SkinsPage extends StatelessWidget {
       title: 'Skins',
       children: [
         const SkinGallery(),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('LANDSCAPE OPACITY'),
           footer: const Text(
             'How see-through the buttons are when they sit on top of the game.',
@@ -580,14 +580,14 @@ class SkinsPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('SYSTEMS'),
           footer: const Text(
             'Pick a skin for each system and orientation, or import .manicskin files.',
           ),
           children: [
             for (final sys in CoresPage.order)
-              AdaptiveListTile(
+              KitTile(
                 title: Text(sys.fullName),
                 trailing: _chevron,
                 onTap: () => _push(context, SystemSkinsPage(system: sys)),
@@ -661,22 +661,22 @@ class SystemSkinsPage extends StatelessWidget {
     return _Page(
       title: system.shortName,
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('PORTRAIT'),
           children: [current(false)],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('LANDSCAPE'),
           children: [current(true)],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('WITH A CONTROLLER'),
           footer: const Text(
             'Used instead while a game controller is connected. A game can pick its own in Game Settings.',
           ),
           children: [
             for (final landscape in [false, true])
-              AdaptiveListTile(
+              KitTile(
                 title: Text(landscape ? 'Landscape' : 'Portrait'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -793,7 +793,7 @@ class _SkinPickerPageState extends State<SkinPickerPage> {
       VoidCallback onTap, {
       VoidCallback? onLongPress,
     }) {
-      return AdaptiveFormSection.insetGrouped(
+      return KitSection(
         header: Row(
           children: [
             Expanded(child: Text(title)),
@@ -875,7 +875,7 @@ class TouchPage extends StatelessWidget {
     return _Page(
       title: 'Touch & Haptics',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('HAPTICS'),
           footer: const Text(
             'A light tap of feedback whenever an on-screen control is pressed.',
@@ -893,7 +893,7 @@ class TouchPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('MENU SHORTCUTS'),
           footer: const Text(
             'While holding MENU:\nSwipe sideways – fast forward on/off\nDouble-tap – quick save\nTouch and hold – quick load',
@@ -920,7 +920,7 @@ class AudioPage extends StatelessWidget {
     return _Page(
       title: 'Audio',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Mute games whenever your iPhone is in Silent Mode.',
           ),
@@ -932,7 +932,7 @@ class AudioPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Keep music or podcasts from other apps playing alongside the game.',
           ),
@@ -947,7 +947,7 @@ class AudioPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Stop audio from other apps when a game starts. With both off, other audio is turned down while you play.',
           ),
@@ -962,7 +962,7 @@ class AudioPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'DS games hear your iPhone\'s microphone, for games you blow into or talk to. It records only while a DS game is playing.',
           ),
@@ -988,7 +988,7 @@ class VideoPage extends StatelessWidget {
     return _Page(
       title: 'Display & AirPlay',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('AIRPLAY'),
           footer: const Text(
             'Fill the TV stretches the game to the full height of the screen; '
@@ -1032,15 +1032,15 @@ class CoresPage extends StatelessWidget {
     return _Page(
       title: 'Cores',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
             for (final sys in order)
-              AdaptiveListTile(
+              KitTile(
                 title: Text(sys.fullName),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(sys.coreName, style: _dim),
+                    Text(sys.coreLabel, style: _dim),
                     const SizedBox(width: 6),
                     _chevron,
                   ],
@@ -1111,8 +1111,8 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
   @override
   Widget build(BuildContext context) {
     final system = widget.system;
-    AdaptiveListTile row(String k, String v, {VoidCallback? onTap}) =>
-        AdaptiveListTile(
+    KitTile row(String k, String v, {VoidCallback? onTap}) =>
+        KitTile(
           title: Text(k),
           trailing: Text(
             v,
@@ -1123,12 +1123,12 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
           onTap: onTap,
         );
     return _Page(
-      title: system.coreName,
+      title: system.coreLabel,
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('CORE'),
           children: [
-            row('Name', system.coreName),
+            row('Name', system.coreLabel),
             row('Developer', system.coreDeveloper),
             row('Version', system.coreVersion),
             row('License', system.coreLicense),
@@ -1142,13 +1142,13 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('FAST FORWARD'),
           footer: const Text(
             'Used by every game on this system unless the game has its own speed.',
           ),
           children: [
-            AdaptiveListTile(
+            KitTile(
               title: const Text('Speed'),
               trailing: ChoiceButton<double>(
                 title: 'Fast Forward Speed',
@@ -1174,7 +1174,7 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
           ],
         ),
         if (system.biosFiles.isNotEmpty)
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             header: const Text('BIOS'),
             footer: const Text(
               'Optional. Without them melonDS uses its built-in BIOS, which runs most games. '
@@ -1182,7 +1182,7 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
             ),
             children: [
               for (final bios in system.biosFiles)
-                AdaptiveListTile(
+                KitTile(
                   title: Text(bios.title),
                   subtitle: Text(bios.fileName),
                   trailing: _file(bios).existsSync()
@@ -1199,13 +1199,13 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
             ],
           ),
         if (system == GameSystem.gbc)
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             header: const Text('GAME BOY'),
             footer: const Text(
               'Colours for original Game Boy games. Game Boy Color games keep their own.',
             ),
             children: [
-              AdaptiveListTile(
+              KitTile(
                 title: const Text('Color Palette'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1221,7 +1221,7 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
             ],
           ),
         if (system == GameSystem.n64)
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             header: const Text('CUSTOMIZE MUPEN64PLUS'),
             footer: const Text(
               'Change the resolution or turn on texture packs in mupen64plus.cfg '
@@ -1229,7 +1229,7 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
               'hires_texture (PNG) or cache (HTS/HTC). Changes apply the next time a game starts.',
             ),
             children: [
-              AdaptiveListTile(
+              KitTile(
                 title: const Text('Show in Files'),
                 trailing: _chevron,
                 onTap: () async {
@@ -1244,14 +1244,14 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
             ],
           ),
         if (system == GameSystem.nds)
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             header: const Text('ONLINE'),
             footer: const Text(
               'Off until you choose a server. These servers are run by their own communities, '
               'not by Retrova or Nintendo. In a game, connect with its Nintendo WFC option.',
             ),
             children: [
-              AdaptiveListTile(
+              KitTile(
                 title: const Text('WFC Server'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1286,7 +1286,7 @@ class OnlinePage extends StatelessWidget {
     return _Page(
       title: 'WFC Server',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('NINTENDO DS'),
           footer: const Text(
             'Everyone you play with must choose the same server. Changing servers may mean registering friend codes again. '
@@ -1330,10 +1330,10 @@ class GbPalettePage extends StatelessWidget {
     return _Page(
       title: 'Color Palette',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
             for (final name in gbPalettes.keys)
-              AdaptiveListTile(
+              KitTile(
                 leading: _Swatch(name),
                 title: Text(name),
                 trailing: s.gbPalette == name ? _checkmark : null,
@@ -1391,10 +1391,10 @@ class AppIconPage extends StatelessWidget {
     return _Page(
       title: 'App Icon',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
             for (final name in icons)
-              AdaptiveListTile(
+              KitTile(
                 leading: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.asset(
@@ -1423,7 +1423,7 @@ class ExtrasPage extends StatelessWidget {
     return _Page(
       title: 'Library & Menus',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Show the preview save state when you touch and hold a game.',
           ),
@@ -1435,7 +1435,7 @@ class ExtrasPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('LIBRARY PAGES'),
           footer: const Text(
             'Choose which extra pages appear before the console pages in your library.',
@@ -1453,13 +1453,13 @@ class ExtrasPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('PAUSE MENU'),
           footer: const Text(
             'Where the Library and Resume buttons sit in the pause menu.',
           ),
           children: [
-            AdaptiveListTile(
+            KitTile(
               title: const Text('Button Placement'),
               trailing: ChoiceButton<PauseButtonPlacement>(
                 title: 'Button Placement',
@@ -1481,7 +1481,7 @@ class ExtrasPage extends StatelessWidget {
           ],
         ),
         if (MediaQuery.sizeOf(context).shortestSide >= 600)
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             footer: const Text(
               'Pause the game when you switch to another window with Stage '
               'Manager or Split View.',
@@ -1536,7 +1536,7 @@ class SyncPage extends StatelessWidget {
       builder: (context, _) => _Page(
         title: 'Sync',
         children: [
-          AdaptiveFormSection.insetGrouped(
+          KitSection(
             footer: Text(
               'Keep games, save files, save states and cheats in step across '
               'your devices, through a folder in Files (like iCloud Drive).',
@@ -1559,7 +1559,7 @@ class SyncPage extends StatelessWidget {
           ),
           Reveal(
             visible: s.syncEnabled,
-            child: AdaptiveFormSection.insetGrouped(
+            child: KitSection(
               footer: Text(
                 sync.lastError ??
                     (sync.lastReport != null
@@ -1568,7 +1568,7 @@ class SyncPage extends StatelessWidget {
                               'folder inside the folder you choose.'),
               ),
               children: [
-                AdaptiveListTile(
+                KitTile(
                   leading: const SettingsIcon(
                     'folder.fill',
                     CupertinoIcons.folder_fill,
@@ -1581,7 +1581,7 @@ class SyncPage extends StatelessWidget {
                   }, style: dim),
                   onTap: () => _chooseAndSync(store),
                 ),
-                AdaptiveListTile(
+                KitTile(
                   leading: const SettingsIcon(
                     'arrow.triangle.2.circlepath',
                     CupertinoIcons.arrow_2_circlepath,
@@ -1643,9 +1643,9 @@ class _AchievementsPageState extends State<AchievementsPage> {
         return _Page(
           title: 'RetroAchievements',
           children: [
-            AdaptiveFormSection.insetGrouped(
+            KitSection(
               children: const [
-                AdaptiveListTile(
+                KitTile(
                   leading: SettingsIcon('rosette', CupertinoIcons.rosette),
                   title: Text(
                     'Earn achievements while you play your classic games.',
@@ -1654,20 +1654,20 @@ class _AchievementsPageState extends State<AchievementsPage> {
               ],
             ),
             if (ra.signedIn) ...[
-              AdaptiveFormSection.insetGrouped(
+              KitSection(
                 header: const Text('ACCOUNT'),
                 children: [
-                  AdaptiveListTile(
+                  KitTile(
                     title: const Text('Username'),
                     trailing: Text(ra.username ?? '', style: _dim),
                   ),
-                  AdaptiveListTile(
+                  KitTile(
                     title: const Text('Points'),
                     trailing: Text('${ra.score}', style: _dim),
                   ),
                 ],
               ),
-              AdaptiveFormSection.insetGrouped(
+              KitSection(
                 footer: const Text(
                   'Earn achievements the hard way: loading save states and cheats are off '
                   'while playing. Turning it on restarts the current game. Games run in casual mode '
@@ -1689,7 +1689,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
                 ),
               ),
             ] else ...[
-              AdaptiveFormSection.insetGrouped(
+              KitSection(
                 header: const Text('ACCOUNT'),
                 footer: const Text(
                   'Your password goes only to RetroAchievements.org; Retrova keeps just the sign-in token, in the Keychain.',
@@ -1697,24 +1697,28 @@ class _AchievementsPageState extends State<AchievementsPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 16,
                       vertical: 6,
                     ),
                     child: CupertinoTextField(
                       controller: _user,
                       placeholder: 'Username',
+                      decoration: null,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       autocorrect: false,
                       textInputAction: TextInputAction.next,
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 16,
                       vertical: 6,
                     ),
                     child: CupertinoTextField(
                       controller: _password,
                       placeholder: 'Password',
+                      decoration: null,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       obscureText: true,
                       onSubmitted: (_) => _signIn(),
                     ),
@@ -1728,6 +1732,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
                     : AdaptiveButton(
                         onPressed: _signIn,
                         label: 'Sign In',
+                        textColor: CupertinoColors.white,
                         style: AdaptiveButtonStyle.prominentGlass,
                         color: OrbitColors.glow,
                       ),
@@ -1746,9 +1751,9 @@ class LabsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = StoreScope.of(context).settings;
-    AdaptiveFormSection section(String footer, Widget row) =>
-        AdaptiveFormSection.insetGrouped(footer: Text(footer), children: [row]);
-    AdaptiveListTile toggle(
+    KitSection section(String footer, Widget row) =>
+        KitSection(footer: Text(footer), children: [row]);
+    KitTile toggle(
       String title,
       bool value,
       void Function(OrbitSettings s, bool v) change,
@@ -1860,7 +1865,7 @@ class AdvancedPage extends StatelessWidget {
     return _Page(
       title: 'Advanced',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('FAST FORWARD'),
           footer: const Text(
             "Caps fast forward at the highest speed each console's core supports.",
@@ -1873,7 +1878,7 @@ class AdvancedPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Recently played games appear when you touch and hold the Retrova icon.',
           ),
@@ -1885,9 +1890,9 @@ class AdvancedPage extends StatelessWidget {
             ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
-            AdaptiveListTile(
+            KitTile(
               leading: const SettingsIcon(
                 'ladybug.fill',
                 CupertinoIcons.ant_fill,
@@ -1907,7 +1912,7 @@ class AdvancedPage extends StatelessWidget {
                 );
               },
             ),
-            AdaptiveListTile(
+            KitTile(
               leading: const SettingsIcon(
                 'trash.fill',
                 CupertinoIcons.trash_fill,
@@ -1949,19 +1954,15 @@ class AboutPage extends StatelessWidget {
     return _Page(
       title: 'About Retrova',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
-            AdaptiveListTile(
+            KitTile(
               title: const Text('Version'),
               trailing: const Text(orbitVersion, style: _dim),
             ),
-            AdaptiveListTile(
-              title: const Text('Engine'),
-              trailing: const Text('Flutter', style: _dim),
-            ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           children: [
             for (final (title, url) in const [
               ('Help & Support', 'https://mxtapp.website/retrova.html'),
@@ -1969,7 +1970,7 @@ class AboutPage extends StatelessWidget {
               ('Terms of Use', 'https://mxtapp.website/retrova-terms.html'),
               if (sourceCodeUrl != '') ('Source Code', sourceCodeUrl),
             ])
-              AdaptiveListTile(
+              KitTile(
                 title: Text(title),
                 trailing: const OIcon(
                   'arrow.up.right.square',
@@ -1984,7 +1985,7 @@ class AboutPage extends StatelessWidget {
               ),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Retrova plays game files you own and does not download games. '
             'Signal, the one game included, was made for Retrova.\n\n'
@@ -1992,7 +1993,7 @@ class AboutPage extends StatelessWidget {
             'Console names belong to their owners and only show which game files work.',
           ),
           children: [
-            AdaptiveListTile(
+            KitTile(
               title: const Text('Open-Source Licenses'),
               trailing: _chevron,
               onTap: () => _push(context, const LicensesPage()),
@@ -2052,11 +2053,11 @@ class _LicensesPageState extends State<LicensesPage> {
                 ('Emulator Cores', cores),
                 ('Libraries', others),
               ])
-                AdaptiveFormSection.insetGrouped(
+                KitSection(
                   header: Text(header),
                   children: [
                     for (final name in names)
-                      AdaptiveListTile(
+                      KitTile(
                         title: Text(name),
                         trailing: _chevron,
                         onTap: () => _push(

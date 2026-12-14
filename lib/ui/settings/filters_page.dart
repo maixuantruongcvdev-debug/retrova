@@ -9,7 +9,7 @@ class FiltersPage extends StatelessWidget {
     return _Page(
       title: 'Custom Filters',
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           footer: const Text(
             'Import a PNG to lay over the screen, or a JSON filter with any of '
             '"scanlines", "grid" and "vignette" (0–1), "colorMatrix" (20 numbers) '
@@ -99,7 +99,7 @@ class _SystemFilterPageState extends State<SystemFilterPage> {
     final s = StoreScope.of(context).settings;
     final system = widget.system;
     final current = s.filterFor(system);
-    AdaptiveListTile option(String value) => AdaptiveListTile(
+    KitTile option(String value) => KitTile(
       title: Text(ScreenFilters.label(value)),
       trailing: current == value ? _checkmark : null,
       onTap: () => _set(context, (s) => s.screenFilters[system.name] = value),
@@ -108,7 +108,7 @@ class _SystemFilterPageState extends State<SystemFilterPage> {
     return _Page(
       title: system.shortName,
       children: [
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('PRESETS'),
           children: [
             option('Off'),
@@ -116,14 +116,14 @@ class _SystemFilterPageState extends State<SystemFilterPage> {
             for (final p in ScreenFilters.generic.keys) option(p),
           ],
         ),
-        AdaptiveFormSection.insetGrouped(
+        KitSection(
           header: const Text('IMPORTED'),
           footer: imported.isEmpty
               ? null
               : const Text('Touch and hold an imported filter to delete it.'),
           children: [
             for (final f in imported)
-              AdaptiveListTile(
+              KitTile(
                 title: GestureDetector(
                   onLongPress: () async {
                     final ok = await confirm(
@@ -141,7 +141,7 @@ class _SystemFilterPageState extends State<SystemFilterPage> {
                 onTap: () =>
                     _set(context, (s) => s.screenFilters[system.name] = f),
               ),
-            AdaptiveListTile(
+            KitTile(
               title: const Text(
                 'Import Filter…',
                 style: TextStyle(color: OrbitColors.glow),

@@ -60,12 +60,19 @@ class OrbitStore extends ChangeNotifier {
       'states',
       'saves',
       'artwork',
+      'previews',
       'exports',
       'system',
     ]) {
       await Directory('${docs.path}/$d').create(recursive: true);
     }
     await store._load();
+    for (final f in store.previewsDir.listSync()) {
+      final name = f.uri.pathSegments.last;
+      if (name.endsWith('.png')) {
+        store.previews.add(name.substring(0, name.length - 4));
+      }
+    }
     await store.importDropped();
     return store;
   }
@@ -101,6 +108,19 @@ class OrbitStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Games with a cover made from their own title screen.
+  final previews = <String>{};
+  Directory get previewsDir => Directory('${root.path}/previews');
+  File previewFile(String gameId) => File('${previewsDir.path}/$gameId.png');
+
+  Future<void> savePreview(String gameId, Uint8List png) async {
+    await previewFile(gameId).writeAsBytes(png, flush: true);
+    previews.add(gameId);
+    notifyListeners();
+  }
+
+  void coversChanged() => notifyListeners();
+
   Directory get exportsDir => Directory('${root.path}/exports');
 
   Directory get systemDir => Directory('${root.path}/system');
@@ -127,6 +147,13 @@ class OrbitStore extends ChangeNotifier {
       final j = jsonDecode(await _db.readAsString()) as Map<String, dynamic>;
       games.addAll((j['games'] as List).map((e) => Game.fromJson(e)));
       states.addAll((j['states'] as List).map((e) => SaveState.fromJson(e)));
+      for (final g in games) {
+        // iOS can move the app's folder in an update; the file name stays.
+        final old = g.artworkPath;
+        if (old == null || File(old).existsSync()) continue;
+        final moved = '${root.path}/artwork/${old.split('/').last}';
+        if (File(moved).existsSync()) g.artworkPath = moved;
+      }
       for (final s in states) {
         if (s.core == null && gameById(s.gameId)?.system == GameSystem.gbc) {
           s.core = 'mGBA';
@@ -361,10 +388,13 @@ class OrbitStore extends ChangeNotifier {
     for (final f in [
       romFile(g),
       saveFile(g),
+      previewFile(g.id),
+      File('${previewsDir.path}/${g.id}.try'),
       if (g.artworkPath != null) File(g.artworkPath!),
     ]) {
       if (await f.exists()) await f.delete();
     }
+    previews.remove(g.id);
     if (suspendedGameId == g.id) suspendedGameId = null;
     await save();
   }

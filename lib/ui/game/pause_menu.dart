@@ -55,15 +55,18 @@ Future<PauseAction?> showPauseMenu(
       pageBuilder: (context, _, _) => _withMenuInsets(
         context,
         menuInsets,
-        _PauseOverlay(
-          game: game,
-          fastForward: fastForward,
-          holding: holding,
-          placement: placement,
-          achievements: achievements,
-          challenge: challenge,
-          clips: clips,
-          link: link,
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: _PauseOverlay(
+            game: game,
+            fastForward: fastForward,
+            holding: holding,
+            placement: placement,
+            achievements: achievements,
+            challenge: challenge,
+            clips: clips,
+            link: link,
+          ),
         ),
       ),
       transitionsBuilder: (_, _, _, child) => child,
@@ -243,90 +246,98 @@ class _PauseOverlay extends StatelessWidget {
     final round = keys.take(4).toList();
     final square = keys.skip(4).toList();
 
-    Widget nowPlaying(double side) => _Module(
-      width: side,
-      height: side,
-      riseContent: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ScopedRise(
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: GameCover(game: game, radius: 10),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        game.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.15,
-                          fontWeight: FontWeight.w600,
-                          color: CupertinoColors.white,
+    Widget nowPlaying(double side) {
+      // 28 of padding and the glass edge; the three buttons share the rest.
+      final inner = side - 30;
+      final glyph = math.min(44.0, (inner - 36) / 2);
+      final resume = (inner - 2 * glyph).clamp(36.0, 56.0);
+      return _Module(
+        width: side,
+        height: side,
+        riseContent: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ScopedRise(
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: GameCover(game: game, radius: 10),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          game.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.15,
+                            fontWeight: FontWeight.w600,
+                            color: CupertinoColors.white,
+                          ),
                         ),
-                      ),
-                      Text(
-                        game.system.shortName,
-                        style: const TextStyle(fontSize: 12, color: _dim),
-                      ),
-                    ],
+                        Text(
+                          game.system.shortName,
+                          style: const TextStyle(fontSize: 12, color: _dim),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ScopedRise(
+                  child: _Glyph(
+                    'backward.fill',
+                    CupertinoIcons.backward_fill,
+                    latest == null ? 'Load State' : 'Load Last State',
+                    width: glyph,
+                    enabled: !challenge,
+                    onTap: () {
+                      if (latest == null) return pop(PauseAction.loadState);
+                      pickedStateId = latest.id;
+                      pop(PauseAction.loadPicked);
+                    },
+                  ),
+                ),
+                _GlassKey(
+                  const _Key(
+                    'play.fill',
+                    CupertinoIcons.play_fill,
+                    'Resume',
+                    null,
+                    active: true,
+                  ),
+                  size: resume,
+                  onTap: () => pop(PauseAction.resume),
+                ),
+                ScopedRise(
+                  child: _Glyph(
+                    'forward.fill',
+                    CupertinoIcons.forward_fill,
+                    'Fast Forward',
+                    width: glyph,
+                    enabled: !challenge,
+                    active: fastForward,
+                    onTap: () => pop(PauseAction.fastForward),
                   ),
                 ),
               ],
             ),
-          ),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              ScopedRise(
-                child: _Glyph(
-                  'backward.fill',
-                  CupertinoIcons.backward_fill,
-                  latest == null ? 'Load State' : 'Load Last State',
-                  enabled: !challenge,
-                  onTap: () {
-                    if (latest == null) return pop(PauseAction.loadState);
-                    pickedStateId = latest.id;
-                    pop(PauseAction.loadPicked);
-                  },
-                ),
-              ),
-              _GlassKey(
-                const _Key(
-                  'play.fill',
-                  CupertinoIcons.play_fill,
-                  'Resume',
-                  null,
-                  active: true,
-                ),
-                size: (side - 28 - 88).clamp(36.0, 56.0),
-                onTap: () => pop(PauseAction.resume),
-              ),
-              ScopedRise(
-                child: _Glyph(
-                  'forward.fill',
-                  CupertinoIcons.forward_fill,
-                  'Fast Forward',
-                  enabled: !challenge,
-                  active: fastForward,
-                  onTap: () => pop(PauseAction.fastForward),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
 
     Widget cluster(double side) => _Module(
       width: side,
@@ -453,17 +464,19 @@ class _PauseOverlay extends StatelessWidget {
         final pad = MediaQuery.paddingOf(context);
         final w = c.maxWidth - pad.left - pad.right - 48;
         final h = c.maxHeight - pad.top - pad.bottom - 32;
+        final roomy = MediaQuery.sizeOf(context).shortestSide >= 600;
         final wide =
-            w > h && 2 * math.min((w - 5 * 14.0) / 6, (h - 84) / 2) + 14 >= 140;
-        final cap = MediaQuery.sizeOf(context).shortestSide >= 600
-            ? 540.0
-            : 380.0;
+            w > h &&
+            !roomy &&
+            2 * math.min((w - 5 * 14.0) / 6, (h - 84) / 2) + 14 >= 140;
+        final cap = roomy ? 540.0 : 380.0;
         final rows = (square.length / 2).ceil();
         final last = wide
             ? 2 + 0.3 * math.max(0, square.length - 1)
             : math.max(1.25, 2.0 + rows + (states.isNotEmpty ? 0 : -1));
         Widget rise(double order, Widget child, {bool glass = true}) {
-          final o = top ? order : last - order;
+          // The second tile of the last row can come after [last].
+          final o = math.max(0.0, top ? order : last - order);
           return glass
               ? RiseScope(order: o, count: last + 1, child: child)
               : Rise(order: o, count: last + 1, child: child);
@@ -913,9 +926,11 @@ class _Glyph extends StatelessWidget {
     this.fallback,
     this.label, {
     required this.onTap,
+    this.width = 44,
     this.enabled = true,
     this.active = false,
   });
+  final double width;
   final String symbol;
   final IconData fallback;
   final String label;
@@ -934,13 +949,13 @@ class _Glyph extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: enabled ? onTap : null,
       child: SizedBox(
-        width: 44,
+        width: width,
         height: 44,
         child: Center(
           child: OIcon(
             symbol,
             fallback: fallback,
-            size: 24,
+            size: math.min(24, width * 0.55),
             color: !enabled
                 ? const Color(0x40FFFFFF)
                 : active

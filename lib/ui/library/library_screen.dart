@@ -700,8 +700,12 @@ class _PlayTab extends StatelessWidget {
         future: FeaturedGame.catalog(),
         builder: (context, snap) {
           final games = snap.data ?? const <FeaturedGame>[];
+          final side = math.max(
+            16.0,
+            (MediaQuery.sizeOf(context).width - 720) / 2,
+          );
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 130),
+            padding: EdgeInsets.fromLTRB(side, 8, side, 130),
             children: [
               const Text(
                 'Play',
@@ -1031,7 +1035,7 @@ class _EmptyLibrary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(32, 32, 32, 110),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1043,7 +1047,8 @@ class _EmptyLibrary extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'Play Now',
+              'Your Library Is Empty',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
@@ -1052,7 +1057,7 @@ class _EmptyLibrary extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'A 60-second challenge, no setup.\nOr import game files you own.',
+              'Import game files you own, or try the\nbuilt-in 60-second challenge.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: OrbitColors.textDim,
@@ -1061,19 +1066,23 @@ class _EmptyLibrary extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            AdaptiveButton(
-              onPressed: onPlayNow,
-              label: 'Play Now',
-              style: AdaptiveButtonStyle.prominentGlass,
-              color: OrbitColors.glow,
-              size: AdaptiveButtonSize.large,
+            SizedBox(
+              width: 320,
+              child: OrbitAction(
+                label: 'Play Now',
+                icon: CupertinoIcons.play_fill,
+                onTap: onPlayNow,
+              ),
             ),
-            const SizedBox(height: 10),
-            AdaptiveButton(
-              onPressed: onImport,
-              label: 'Import Games',
-              style: AdaptiveButtonStyle.glass,
-              size: AdaptiveButtonSize.large,
+            const SizedBox(height: 12),
+            SizedBox(
+              width: 320,
+              child: OrbitAction(
+                label: 'Import Games',
+                icon: CupertinoIcons.add,
+                filled: false,
+                onTap: onImport,
+              ),
             ),
             const SizedBox(height: 4),
             CupertinoButton(
@@ -1082,6 +1091,7 @@ class _EmptyLibrary extends StatelessWidget {
             ),
             Text(
               GameSystem.values.map((s) => s.shortName).join(' · '),
+              textAlign: TextAlign.center,
               style: const TextStyle(color: OrbitColors.textDim, fontSize: 12),
             ),
           ],

@@ -80,6 +80,7 @@ final _topics = <_Topic>[
       ]),
     ],
     tips: [
+      'A new game gets a cover from its own title screen.',
       'Touch and hold a cover for its options: settings, artwork, rename, '
           'delete.',
       'Opening a game file from another app also adds it.',

@@ -23,6 +23,7 @@ import '../../core/emulator_core.dart';
 import '../../core/core_options.dart';
 import '../../core/wfc.dart';
 import '../../core/external_input.dart';
+import '../../data/cover_maker.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
 import '../../platform/cloud_sync.dart';
@@ -191,8 +192,11 @@ class GameScreenState extends State<GameScreen>
   }
 
   bool _claimed = false;
+  final _coversHeld = CoverMaker.instance.hold();
 
   Future<void> _boot() async {
+    await _coversHeld;
+    if (!mounted) return;
     if (!await OrbitWindows.instance.claim(widget.game.system)) {
       if (!mounted) return;
       await inform(
@@ -845,6 +849,11 @@ class GameScreenState extends State<GameScreen>
           ),
         ),
         ..._overlays(context),
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + 8,
+          right: MediaQuery.paddingOf(context).right + 12,
+          child: _CornerMenuButton(onTap: _openPauseMenu),
+        ),
       ],
     );
   }
@@ -918,6 +927,7 @@ class GameScreenState extends State<GameScreen>
     _bannerTimer?.cancel();
     if (_core?.achievements != null) RetroAchievements.instance.endGame();
     _core?.dispose();
+    CoverMaker.instance.release();
     if (_claimed) unawaited(OrbitWindows.instance.release(widget.game.system));
     _toastTimer?.cancel();
     _longPress?.cancel();
@@ -1047,6 +1057,7 @@ class GameScreenState extends State<GameScreen>
       return;
     }
     await saveState(StateKind.auto);
+    await CoverMaker.instance.keepFrame(store, widget.game, _frame);
     await store.saveFile(widget.game).writeAsBytes(core.exportSaveFile());
     if (mounted) await _leave();
     if (benchSeconds == 0) unawaited(CloudSync.instance.syncIfEnabled(store));
@@ -2183,4 +2194,38 @@ class _FrameLoop {
       });
     });
   }
+}
+
+class _CornerMenuButton extends StatelessWidget {
+  const _CornerMenuButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Game Menu',
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox.square(
+        dimension: 44,
+        child: Center(
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0x33FFFFFF),
+            ),
+            child: const Icon(
+              CupertinoIcons.line_horizontal_3,
+              size: 17,
+              color: Color(0x99FFFFFF),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -112,6 +112,9 @@ enum GameSystem {
     _ => const Size(256, 224),
   };
 
+  String get coreLabel =>
+      this == GameSystem.genesis ? 'ClownMDEmu' : coreName;
+
   String get coreName => switch (this) {
     GameSystem.nes => 'Nestopia',
     GameSystem.snes => 'bsnes',

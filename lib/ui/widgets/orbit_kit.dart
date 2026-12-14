@@ -161,10 +161,12 @@ class OrbitAction extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
+    this.filled = true,
   });
   final String label;
   final IconData icon;
   final VoidCallback onTap;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -179,9 +181,11 @@ class OrbitAction extends StatelessWidget {
           child: AdaptiveButton(
             onPressed: onTap,
             label: label,
-            color: OrbitColors.glow,
+            color: filled ? OrbitColors.glow : null,
             textColor: CupertinoColors.white,
-            style: AdaptiveButtonStyle.prominentGlass,
+            style: filled
+                ? AdaptiveButtonStyle.prominentGlass
+                : AdaptiveButtonStyle.glass,
             size: AdaptiveButtonSize.large,
             useSmoothRectangleBorder: false,
           ),
@@ -200,14 +204,15 @@ class OrbitAction extends StatelessWidget {
       child: Container(
         height: 56,
         decoration: BoxDecoration(
-          color: OrbitColors.glow,
+          color: filled ? OrbitColors.glow : const Color(0x1FFFFFFF),
           borderRadius: BorderRadius.circular(28),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x669B6BFF),
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
+          boxShadow: [
+            if (filled)
+              const BoxShadow(
+                color: Color(0x669B6BFF),
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
           ],
         ),
         child: Row(
@@ -347,11 +352,15 @@ class KitRow extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          color: selected ? const Color(0x669B6BFF) : const Color(0x00000000),
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0x669B6BFF) : const Color(0x00000000),
+            borderRadius: BorderRadius.circular(17),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 58),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 children: [
                   KitGlyph(symbol, fallback, size: 34),
@@ -366,7 +375,8 @@ class KitRow extends StatelessWidget {
                     ),
                   ),
                   if (v != null)
-                    Flexible(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 125),
                       child: Text(
                         v,
                         maxLines: 1,
@@ -415,6 +425,139 @@ class KitGroup extends StatelessWidget {
             children[i],
           ],
         ],
+      ),
+    ),
+  );
+}
+
+class KitSection extends StatelessWidget {
+  const KitSection({
+    super.key,
+    this.header,
+    this.footer,
+    required this.children,
+  });
+  final Widget? header;
+  final Widget? footer;
+  final List<Widget> children;
+
+  static const _note = TextStyle(
+    fontSize: 13,
+    height: 1.35,
+    letterSpacing: -0.08,
+    color: Kit.dim,
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (header != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: Semantics(
+              header: true,
+              child: DefaultTextStyle.merge(style: _note, child: header!),
+            ),
+          ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: OrbitCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Container(
+                      height: 0.5,
+                      margin: EdgeInsets.only(left: _inset(children[i])),
+                      color: Kit.hair,
+                    ),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: DefaultTextStyle.merge(style: _note, child: footer!),
+          ),
+      ],
+    ),
+  );
+
+  static double _inset(Widget row) =>
+      row is KitTile && row.leading != null ? 58 : 16;
+}
+
+class KitTile extends StatelessWidget {
+  const KitTile({
+    super.key,
+    this.leading,
+    this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.selected = false,
+  });
+  final Widget? leading;
+  final Widget? title;
+  final Widget? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    selected: selected,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        color: selected ? const Color(0x339B6BFF) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 12)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (title != null)
+                    DefaultTextStyle.merge(
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.41,
+                        color: CupertinoColors.white,
+                      ),
+                      child: title!,
+                    ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    DefaultTextStyle.merge(
+                      style: const TextStyle(
+                        fontSize: 14,
+                        letterSpacing: -0.15,
+                        color: Kit.dim,
+                      ),
+                      child: subtitle!,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+          ],
+        ),
       ),
     ),
   );

@@ -1055,18 +1055,34 @@ class RetroPadPainter extends CustomPainter {
   ) {
     final up = arms[PadButton.up];
     if (up == null) return;
-    final top = up.top - 26;
-    final panel = Rect.fromLTRB(12, top, size.width - 12, size.height - 16);
+    final menu = zones
+        .where((z) => z.buttons.contains(PadButton.menu))
+        .firstOrNull;
+    // Below the menu button, which sits on the light shell.
+    final top = math.max(up.top - 26, (menu?.rect.bottom ?? 0) + 6);
+    final panel = Rect.fromLTRB(12, top, size.width - 12, size.height - (_small ? 8 : 16));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(panel, const Radius.circular(6)),
+      RRect.fromRectAndCorners(
+        panel,
+        topLeft: const Radius.circular(6),
+        topRight: const Radius.circular(6),
+        bottomLeft: Radius.circular(math.min(38, size.width * 0.1)),
+        bottomRight: Radius.circular(math.min(38, size.width * 0.1)),
+      ),
       Paint()..color = const Color(0xFF1E1E1E),
     );
+    // The three lines end above the button plates instead of running under.
+    final plates = face.fold(
+      double.infinity,
+      (y, z) => math.min(y, z.rect.center.dy - z.rect.width * 0.54),
+    );
+    final step = ((plates - 8 - top - 22) / 2).clamp(9.0, 16.0);
     final mid = size.width / 2;
     final stripe = Paint()..color = const Color(0xFF8F8F8C);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < (_small ? 0 : 3); i++) {
       canvas.drawRect(
         Rect.fromCenter(
-          center: Offset(mid, top + 26 + i * 16.0),
+          center: Offset(mid, top + 22 + i * step),
           width: size.width * 0.26,
           height: 7,
         ),
@@ -1107,10 +1123,17 @@ class RetroPadPainter extends CustomPainter {
       final box = pills
           .map((z) => z.rect)
           .reduce((a, b) => a.expandToInclude(b))
-          .inflate(12);
+          .inflate(_small ? 5 : 12);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTRB(box.left, box.top - 12, box.right, box.bottom + 4),
+          _small
+              ? box
+              : Rect.fromLTRB(
+                  box.left,
+                  box.top - 12,
+                  box.right,
+                  box.bottom + 4,
+                ),
           const Radius.circular(5),
         ),
         Paint()..color = const Color(0xFFD0CFC8),
@@ -1554,10 +1577,7 @@ class RetroSkinPreview extends StatelessWidget {
   const RetroSkinPreview({super.key, required this.skin});
   final RetroSkin skin;
 
-  @override
-  Widget build(BuildContext context) {
-    final f = skin.family;
-    final radius = switch (f) {
+  static BorderRadius radiusOf(RetroFamily family) => switch (family) {
       RetroFamily.pocket || RetroFamily.color => const BorderRadius.only(
         topLeft: Radius.circular(10),
         topRight: Radius.circular(10),
@@ -1567,9 +1587,12 @@ class RetroSkinPreview extends StatelessWidget {
       RetroFamily.nes => BorderRadius.circular(6),
       RetroFamily.flip || RetroFamily.ds => BorderRadius.circular(16),
       _ => BorderRadius.circular(40),
-    };
+  };
+
+  @override
+  Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: radius,
+      borderRadius: radiusOf(skin.family),
       child: LayoutBuilder(
         builder: (context, c) {
           final size = c.biggest;

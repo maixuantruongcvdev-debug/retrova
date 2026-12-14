@@ -1,5 +1,6 @@
-import 'dart:math' as math;
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:file_picker/file_picker.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme.dart';
+import '../../data/cover_maker.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
 import '../../platform/windows.dart';
@@ -38,29 +40,94 @@ class GameCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = game.artworkPath == null ? null : File(game.artworkPath!);
+    final store = StoreScope.of(context);
+    final drawn = CoverMaker.drawn(game);
+    final art = game.artworkPath != null
+        ? File(game.artworkPath!)
+        : !drawn && store.previews.contains(game.id)
+        ? store.previewFile(game.id)
+        : null;
+    final making = art == null && CoverMaker.instance.expects(game);
     final generated = CustomPaint(
-      painter: _PixelCoverPainter(game.name, game.system.tint),
-      child: const SizedBox.expand(),
+      painter: drawn
+          ? const _SignalCoverPainter()
+          : _PixelCoverPainter(game.name, game.system.tint, blank: making),
+      child: making
+          ? const Center(
+              child: CupertinoActivityIndicator(color: CupertinoColors.white),
+            )
+          : const SizedBox.expand(),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: art == null
-          ? generated
-          : Image.file(
-              art,
-              fit: BoxFit.cover,
-              cacheWidth: 600,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => generated,
-            ),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        // Keeps the edge of an all-black cover visible on the black library.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: const Color(0x1FFFFFFF), width: 0.5),
+        ),
+        child: art == null
+            ? generated
+            : Image.file(
+                art,
+                fit: BoxFit.cover,
+                cacheWidth: 600,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => generated,
+              ),
+      ),
     );
   }
 }
 
+/// A green start light: the moment the Signal challenge is about.
+class _SignalCoverPainter extends CustomPainter {
+  const _SignalCoverPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0xFF0E5A38), Color(0xFF04150E)],
+          radius: 0.8,
+        ).createShader(rect),
+    );
+    final c = rect.center;
+    final r = size.shortestSide * 0.2;
+    for (var i = 3; i > 0; i--) {
+      canvas.drawCircle(
+        c,
+        r * (1 + i * 0.34),
+        Paint()..color = const Color(0xFF3DF08E).withValues(alpha: 0.10),
+      );
+    }
+    final lamp = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.35, -0.4),
+          colors: [Color(0xFFD8FFE9), Color(0xFF3DF08E), Color(0xFF14B863)],
+          stops: [0, 0.45, 1],
+        ).createShader(lamp),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SignalCoverPainter old) => false;
+}
+
 class _PixelCoverPainter extends CustomPainter {
-  _PixelCoverPainter(this.name, this.accent);
+  _PixelCoverPainter(this.name, this.accent, {this.blank = false});
   final String name;
+
+  /// Only the background, while the real cover is on its way.
+  final bool blank;
   final Color accent;
 
   @override
@@ -78,6 +145,7 @@ class _PixelCoverPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
+    if (blank) return;
     var seed = name.codeUnits.fold<int>(7, (h, c) => (h * 31 + c) & 0x7fffffff);
     bool bit() {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -135,7 +203,7 @@ class _PixelCoverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PixelCoverPainter old) =>
-      old.name != name || old.accent != accent;
+      old.name != name || old.accent != accent || old.blank != blank;
 }
 
 class QuickTap extends StatefulWidget {
@@ -153,7 +221,8 @@ class _QuickTapState extends State<QuickTap> {
 
   int? _pointer;
   Offset _start = Offset.zero;
-  DateTime _downAt = DateTime(0);
+  // Event time, not the clock: a busy moment must not turn a tap into a hold.
+  Duration _downAt = Duration.zero;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +232,7 @@ class _QuickTapState extends State<QuickTap> {
         if (_pointer != null) return;
         _pointer = e.pointer;
         _start = e.position;
-        _downAt = DateTime.now();
+        _downAt = e.timeStamp;
       },
       onPointerMove: (e) {
         if (e.pointer == _pointer &&
@@ -177,7 +246,7 @@ class _QuickTapState extends State<QuickTap> {
       onPointerUp: (e) {
         if (e.pointer != _pointer) return;
         _pointer = null;
-        if (DateTime.now().difference(_downAt) <= _maxDuration) widget.onTap();
+        if (e.timeStamp - _downAt <= _maxDuration) widget.onTap();
       },
       child: widget.child,
     );
@@ -334,7 +403,12 @@ List<AdaptiveContextMenuAction> gameMenuActions(
       AdaptiveContextMenuAction(
         title: 'Open in New Window',
         icon: icon('macwindow.badge.plus', CupertinoIcons.plus_rectangle),
-        onPressed: () => OrbitWindows.instance.open(g),
+        onPressed: () async {
+          // The new window needs the core that covers are made with.
+          await CoverMaker.instance.hold();
+          await OrbitWindows.instance.open(g);
+          Timer(const Duration(seconds: 4), CoverMaker.instance.release);
+        },
       ),
     AdaptiveContextMenuAction(
       title: g.favorite ? 'Unfavorite' : 'Favorite',

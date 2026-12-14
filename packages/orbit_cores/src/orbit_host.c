@@ -251,8 +251,12 @@ static void hw_readback(unsigned width, unsigned height) {
 }
 #endif
 
+// A broken game can log on every instruction, which slows it to a crawl.
+static int g_log_left;
+
 static void cb_log(enum retro_log_level level, const char *fmt, ...) {
-  if (level < RETRO_LOG_WARN) return;
+  if (level < RETRO_LOG_WARN || g_log_left <= 0) return;
+  g_log_left--;
   va_list args;
   va_start(args, fmt);
   vfprintf(stderr, fmt, args);
@@ -564,6 +568,7 @@ bool orbit_load_slot2(const uint8_t *rom, size_t size, const char *path,
 
 static bool load_game(const struct retro_game_info *games, size_t count) {
   orbit_unload();
+  g_log_left = 200;
   retro_set_environment(cb_environment);
   retro_set_video_refresh(cb_video);
   retro_set_audio_sample(cb_audio_sample);

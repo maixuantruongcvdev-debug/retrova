@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'app_info.dart';
 import 'app/theme.dart';
 import 'core/achievements.dart';
+import 'data/cover_maker.dart';
 import 'data/store.dart';
 import 'debug/bench.dart';
 import 'platform/cloud_sync.dart';
@@ -44,7 +45,9 @@ Future<void> main() async {
   await RetroAchievements.instance.init();
   RetroAchievements.instance.hardcore = store.settings.achievementsHardcore;
   AppLifecycleListener(
+    onHide: () => CoverMaker.instance.hidden = true,
     onResume: () async {
+      CoverMaker.instance.hidden = false;
       await store.importDropped();
       await CloudSync.instance.syncIfEnabled(store);
     },
@@ -63,7 +66,10 @@ Future<void> main() async {
   await Handoff.instance.init(store, navigator);
   LibraryExport.instance.openSkin = openSkinPage;
   await LibraryExport.instance.init(store, navigator: navigator);
-  if (benchSeconds == 0) unawaited(CloudSync.instance.syncIfEnabled(store));
+  if (benchSeconds == 0) {
+    unawaited(CloudSync.instance.syncIfEnabled(store));
+    Timer(const Duration(seconds: 2), () => CoverMaker.instance.start(store));
+  }
   if (benchSeconds > 0) unawaited(Bench.run(store, navigator));
 }
 
@@ -100,22 +106,30 @@ class OrbitApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return StoreScope(
       store: store,
-      child: AdaptiveApp(
-        title: 'Retrova',
-        navigatorKey: navigatorKey,
-        initialRoute: initialRoute,
-        themeMode: ThemeMode.dark,
-        cupertinoLightTheme: orbitCupertinoTheme,
-        cupertinoDarkTheme: orbitCupertinoTheme,
-        materialLightTheme: buildOrbitMaterialTheme(),
-        materialDarkTheme: buildOrbitMaterialTheme(),
-        onGenerateInitialRoutes: initialRoute == null
-            ? null
-            : (name) => [_route(RouteSettings(name: name))],
-        onGenerateRoute: _route,
+      child: _fitted(
+        AdaptiveApp(
+          title: 'Retrova',
+          navigatorKey: navigatorKey,
+          initialRoute: initialRoute,
+          themeMode: ThemeMode.dark,
+          cupertinoLightTheme: orbitCupertinoTheme,
+          cupertinoDarkTheme: orbitCupertinoTheme,
+          materialLightTheme: buildOrbitMaterialTheme(),
+          materialDarkTheme: buildOrbitMaterialTheme(),
+          onGenerateInitialRoutes: initialRoute == null
+              ? null
+              : (name) => [_route(RouteSettings(name: name))],
+          onGenerateRoute: _route,
+        ),
       ),
     );
   }
+
+  /// Follows the reader's text size up to where the layouts still hold. Sits
+  /// above the app widget, which copies the outer MediaQuery over anything set
+  /// in its builder.
+  static Widget _fitted(Widget app) =>
+      MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: app);
 
   Route<dynamic> _route(RouteSettings settings) {
     final parts = Uri.parse(settings.name ?? '/').pathSegments;
