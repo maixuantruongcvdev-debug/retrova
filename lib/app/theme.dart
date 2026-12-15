@@ -10,12 +10,13 @@ import '../ui/widgets/orbit_sheet.dart';
 
 class OrbitColors {
   static const space = Color(0xFF000000);
-  static const spaceRaised = Color(
-    0xFF1C1C1E,
-  );
+  static const spaceRaised = Color(0xFF1C1C1E);
   static const glow = Color(0xFF9B6BFF);
   static const glowDeep = Color(0xFF5B3BFF);
   static const spark = Color(0xFFFF5FD2);
+
+  /// Another player's run next to one's own.
+  static const ghost = Color(0xFF7FD8FF);
   static const danger = Color(0xFFFF453A);
   static const text = Color(0xFFFFFFFF);
   static const textDim = Color(0x99EBEBF5);
@@ -111,13 +112,29 @@ class Glass extends StatelessWidget {
     required this.child,
     this.radius = 20,
     this.padding = EdgeInsets.zero,
+    this.blur = true,
   });
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
 
+  /// Off for what stays over a running game: blurring sixty pictures a second
+  /// takes an older iPhone the time it needs for the game.
+  final bool blur;
+
   @override
   Widget build(BuildContext context) {
+    if (!blur) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2C2A33),
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: const Color(0x33FFFFFF), width: 0.5),
+        ),
+        child: child,
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(

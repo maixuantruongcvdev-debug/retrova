@@ -24,6 +24,7 @@ import '../../skins/retro_skins.dart';
 import '../../skins/skin_store.dart';
 import '../game/controller_pad.dart';
 import '../game/screen_filter.dart';
+import '../library/game_tiles.dart' show FeaturedCoverPainter;
 import '../welcome/welcome_screen.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/orbit_kit.dart';
@@ -32,6 +33,7 @@ import '../../ui/widgets/orbit_sheet.dart';
 import '../guide/guide_screen.dart';
 import '../widgets/motion.dart';
 
+part 'assist_page.dart';
 part 'controls_page.dart';
 part 'filters_page.dart';
 
@@ -346,6 +348,14 @@ class SettingsScreen extends StatelessWidget {
                 selected: _shown(context, TouchPage),
               ),
               KitRow(
+                symbol: 'accessibility',
+                fallback: CupertinoIcons.person_crop_circle,
+                title: 'Play Assist',
+                value: AssistPage.summary(s),
+                onTap: () => _push(context, const AssistPage()),
+                selected: _shown(context, AssistPage),
+              ),
+              KitRow(
                 symbol: 'airplayvideo',
                 fallback: CupertinoIcons.tv_fill,
                 title: 'Display & AirPlay',
@@ -585,7 +595,7 @@ class SkinsPage extends StatelessWidget {
         KitSection(
           header: const Text('SYSTEMS'),
           footer: const Text(
-            'Pick a skin for each system and orientation, or import .manicskin files.',
+            'Pick a skin for each system and orientation, or import skin files.',
           ),
           children: [
             for (final sys in CoresPage.order)
@@ -663,14 +673,8 @@ class SystemSkinsPage extends StatelessWidget {
     return _Page(
       title: system.shortName,
       children: [
-        KitSection(
-          header: const Text('PORTRAIT'),
-          children: [current(false)],
-        ),
-        KitSection(
-          header: const Text('LANDSCAPE'),
-          children: [current(true)],
-        ),
+        KitSection(header: const Text('PORTRAIT'), children: [current(false)]),
+        KitSection(header: const Text('LANDSCAPE'), children: [current(true)]),
         KitSection(
           header: const Text('WITH A CONTROLLER'),
           footer: const Text(
@@ -1113,17 +1117,16 @@ class _CoreDetailPageState extends State<CoreDetailPage> {
   @override
   Widget build(BuildContext context) {
     final system = widget.system;
-    KitTile row(String k, String v, {VoidCallback? onTap}) =>
-        KitTile(
-          title: Text(k),
-          trailing: Text(
-            v,
-            style: onTap == null
-                ? _dim
-                : const TextStyle(color: OrbitColors.glow, fontSize: 16),
-          ),
-          onTap: onTap,
-        );
+    KitTile row(String k, String v, {VoidCallback? onTap}) => KitTile(
+      title: Text(k),
+      trailing: Text(
+        v,
+        style: onTap == null
+            ? _dim
+            : const TextStyle(color: OrbitColors.glow, fontSize: 16),
+      ),
+      onTap: onTap,
+    );
     return _Page(
       title: system.coreLabel,
       children: [
@@ -1370,7 +1373,14 @@ class _Swatch extends StatelessWidget {
 class AppIconPage extends StatelessWidget {
   const AppIconPage({super.key});
 
-  static const icons = ['Retrova', 'Sunset', 'Mono', 'Midnight', 'Mint', 'Candy'];
+  static const icons = [
+    'Retrova',
+    'Sunset',
+    'Mono',
+    'Midnight',
+    'Mint',
+    'Candy',
+  ];
   static const _channel = MethodChannel('orbit/icon');
 
   Future<void> _choose(BuildContext context, String name) async {
@@ -1381,8 +1391,7 @@ class AppIconPage extends StatelessWidget {
         name == icons.first ? null : name,
       );
       if (ok != true) return;
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
     store.settings.appIcon = name;
     await store.save();
   }
@@ -2010,7 +2019,8 @@ class AboutPage extends StatelessWidget {
         KitSection(
           footer: const Text(
             'Retrova plays game files you own and does not download games. '
-            'Signal, the one game included, was made for Retrova.\n\n'
+            'The three games included, Signal, Comet and Echo, were made for '
+            'Retrova.\n\n'
             'Retrova is not affiliated with or endorsed by Nintendo, Sega or any other console maker. '
             'Console names belong to their owners and only show which game files work.',
           ),

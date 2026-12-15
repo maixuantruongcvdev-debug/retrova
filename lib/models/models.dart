@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../challenge/ghost.dart';
 import '../data/rating_moment.dart';
+import '../data/speedrun.dart';
 
 enum GameSystem {
   nes(
@@ -114,8 +116,7 @@ enum GameSystem {
     _ => const Size(256, 224),
   };
 
-  String get coreLabel =>
-      this == GameSystem.genesis ? 'ClownMDEmu' : coreName;
+  String get coreLabel => this == GameSystem.genesis ? 'ClownMDEmu' : coreName;
 
   String get coreName => switch (this) {
     GameSystem.nes => 'Nestopia',
@@ -158,8 +159,7 @@ enum GameSystem {
     GameSystem.nes => 'https://github.com/libretro/nestopia',
     GameSystem.snes => 'https://github.com/libretro/bsnes',
     GameSystem.n64 => 'https://github.com/libretro/mupen64plus-libretro-nx',
-    GameSystem.gbc ||
-    GameSystem.gba => 'https://github.com/mgba-emu/mgba',
+    GameSystem.gbc || GameSystem.gba => 'https://github.com/mgba-emu/mgba',
     GameSystem.nds => 'https://github.com/libretro/melonds',
     GameSystem.genesis => 'https://github.com/Clownacy/clownmdemu-libretro',
   };
@@ -382,6 +382,27 @@ class Cheat {
 
 enum PauseButtonPlacement { top, bottom }
 
+/// On which side of the screen all buttons are, for playing with one thumb.
+enum OneHand {
+  off('Off'),
+  left('Left'),
+  right('Right');
+
+  const OneHand(this.label);
+  final String label;
+}
+
+/// Shifts colours that are hard to tell apart.
+enum ColorHelp {
+  off('Off'),
+  red('Red is weak'),
+  green('Green is weak'),
+  blue('Blue is weak');
+
+  const ColorHelp(this.label);
+  final String label;
+}
+
 class OrbitSettings {
   bool buttonHaptics = true;
   bool stickHaptics = true;
@@ -448,6 +469,32 @@ class OrbitSettings {
 
   bool achievementsHardcore = false;
 
+  /// The best run of each challenge, by its id.
+  Map<String, BestRun> bests = {};
+
+  List<String> partyPlayers = [];
+
+  /// Opened once by the player. Before that nothing asks for Game Center.
+  bool gameCenter = false;
+
+  /// Speed of every game: 1, 0.75 or 0.5.
+  double gameSpeed = 1;
+
+  /// Names of the buttons that fire again and again while held.
+  Set<String> turbo = {};
+
+  bool tapHoldPad = false;
+  bool tapHoldButtons = false;
+
+  OneHand oneHand = OneHand.off;
+
+  ColorHelp colorHelp = ColorHelp.off;
+
+  bool journal = true;
+
+  /// By game.
+  Map<String, SpeedrunPlan> speedruns = {};
+
   /// The welcome tour was finished or skipped.
   bool welcomed = false;
 
@@ -505,6 +552,17 @@ class OrbitSettings {
     'controllerSkins': controllerSkins,
     'gbPalette': gbPalette,
     'achievementsHardcore': achievementsHardcore,
+    'bests': bests.map((k, v) => MapEntry(k, v.toJson())),
+    'partyPlayers': partyPlayers,
+    'gameCenter': gameCenter,
+    'gameSpeed': gameSpeed,
+    'turbo': turbo.toList(),
+    'tapHoldPad': tapHoldPad,
+    'tapHoldButtons': tapHoldButtons,
+    'oneHand': oneHand.name,
+    'colorHelp': colorHelp.name,
+    'journal': journal,
+    'speedruns': speedruns.map((k, v) => MapEntry(k, v.toJson())),
     'welcomed': welcomed,
     'rating': rating.toJson(),
   };
@@ -581,6 +639,27 @@ class OrbitSettings {
     s.gbPalette = j['gbPalette'] ?? s.gbPalette;
     s.achievementsHardcore =
         j['achievementsHardcore'] ?? s.achievementsHardcore;
+    s.bests = {
+      for (final e in ((j['bests'] as Map?) ?? const {}).entries)
+        e.key as String: BestRun.fromJson(
+          Map<String, dynamic>.from(e.value as Map),
+        ),
+    };
+    s.partyPlayers = List<String>.from(j['partyPlayers'] ?? const []);
+    s.gameCenter = j['gameCenter'] ?? s.gameCenter;
+    s.gameSpeed = (j['gameSpeed'] as num?)?.toDouble() ?? s.gameSpeed;
+    s.turbo = Set<String>.from(j['turbo'] ?? const []);
+    s.tapHoldPad = j['tapHoldPad'] ?? s.tapHoldPad;
+    s.tapHoldButtons = j['tapHoldButtons'] ?? s.tapHoldButtons;
+    s.oneHand = OneHand.values.asNameMap()[j['oneHand']] ?? s.oneHand;
+    s.colorHelp = ColorHelp.values.asNameMap()[j['colorHelp']] ?? s.colorHelp;
+    s.journal = j['journal'] ?? s.journal;
+    s.speedruns = {
+      for (final e in ((j['speedruns'] as Map?) ?? const {}).entries)
+        e.key as String: SpeedrunPlan.fromJson(
+          Map<String, dynamic>.from(e.value as Map),
+        ),
+    };
     s.welcomed = j['welcomed'] ?? s.welcomed;
     s.rating = RatingMoment.fromJson(j['rating'] ?? const {});
     return s;

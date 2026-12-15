@@ -92,7 +92,12 @@ Future<Uint8List?> renderResultCard({
   );
   text(groupDigits(score), 1100, size: 200, weight: FontWeight.w800);
   text(verdict ?? 'Can you beat it?', 1360, size: 56);
-  text('Open Retrova and enter code', 1600, size: 36, color: OrbitColors.textDim);
+  text(
+    'Open Retrova and enter code',
+    1600,
+    size: 36,
+    color: OrbitColors.textDim,
+  );
   text(challenge.code, 1660, size: 72, weight: FontWeight.w700, spacing: 8);
 
   final image = await rec.endRecording().toImage(w.toInt(), h.toInt());

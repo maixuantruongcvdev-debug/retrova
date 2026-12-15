@@ -19,8 +19,7 @@ class ExternalDisplay {
     try {
       connected.value =
           await _channel.invokeMethod<bool>('isConnected') ?? false;
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
   void show(int address, int width, int height, {bool fill = true}) {

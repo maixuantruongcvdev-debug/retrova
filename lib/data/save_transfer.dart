@@ -3,13 +3,7 @@ import 'dart:typed_data';
 
 import '../models/models.dart';
 
-enum SaveFileKind {
-  inGame,
-
-  state,
-
-  unknown,
-}
+enum SaveFileKind { inGame, state, unknown }
 
 class SaveCheck {
   const SaveCheck(this.kind, {this.data, this.note});

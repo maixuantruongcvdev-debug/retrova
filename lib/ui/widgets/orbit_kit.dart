@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/cupertino.dart';
 
@@ -32,8 +34,18 @@ abstract final class Kit {
     if (n == 0) return 'Today';
     if (n == 1) return 'Yesterday';
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final y = t.year == now.year ? '' : ' ${t.year}';
     return '${t.day} ${months[t.month - 1]}$y';
@@ -711,4 +723,39 @@ class KitSegments extends StatelessWidget {
       onValueChanged: onChanged,
     ),
   );
+}
+
+/// Ignores touches for a moment after it appears, so that somebody still
+/// pressing the game's buttons when the time runs out presses nothing here.
+class TouchPause extends StatefulWidget {
+  const TouchPause({super.key, this.active = true, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  State<TouchPause> createState() => _TouchPauseState();
+}
+
+class _TouchPauseState extends State<TouchPause> {
+  late bool _on = widget.active;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_on) return;
+    _timer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _on = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AbsorbPointer(absorbing: _on, child: widget.child);
 }

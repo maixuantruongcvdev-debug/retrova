@@ -219,5 +219,8 @@ class RetroEmulatorCore extends EmulatorCore {
   set muted(bool value) => _core.muted = value;
 
   @override
+  set audioSpeed(double value) => _core.speed = value;
+
+  @override
   void dispose() => _core.unload();
 }

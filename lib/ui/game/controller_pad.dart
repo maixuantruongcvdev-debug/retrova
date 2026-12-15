@@ -28,7 +28,11 @@ List<PadZone> layoutPad(
   GameSystem system,
   Size size, {
   required bool landscape,
+  OneHand oneHand = OneHand.off,
 }) {
+  if (oneHand != OneHand.off && !landscape) {
+    return _layoutOneHand(system, size, left: oneHand == OneHand.left);
+  }
   if (system == GameSystem.n64) return _layoutN64(size, landscape: landscape);
   final zones = <PadZone>[];
   final w = size.width, h = size.height;
@@ -105,22 +109,14 @@ List<PadZone> layoutPad(
     ..add(
       PadZone(
         {PadButton.select},
-        Rect.fromCenter(
-          center: selectAt,
-          width: pillW,
-          height: pillH,
-        ),
+        Rect.fromCenter(center: selectAt, width: pillW, height: pillH),
         round: false,
       ),
     )
     ..add(
       PadZone(
         {PadButton.start},
-        Rect.fromCenter(
-          center: startAt,
-          width: pillW,
-          height: pillH,
-        ),
+        Rect.fromCenter(center: startAt, width: pillW, height: pillH),
         round: false,
       ),
     )
@@ -277,6 +273,104 @@ void _addDpad(List<PadZone> zones, Offset center, double d) {
   }
 }
 
+/// Every button within reach of one thumb: the D-pad over the other buttons,
+/// Start and Select next to them.
+List<PadZone> _layoutOneHand(
+  GameSystem system,
+  Size size, {
+  required bool left,
+}) {
+  if (system == GameSystem.n64) {
+    // Too many buttons for one column, so the usual layout comes closer.
+    final narrow = Size(size.width * 0.8, size.height);
+    final shift = left ? 0.0 : size.width * 0.2;
+    return [
+      for (final z in _layoutN64(narrow, landscape: false))
+        PadZone(
+          z.buttons,
+          z.rect.shift(Offset(shift, 0)),
+          round: z.round,
+          label: z.label,
+        ),
+    ];
+  }
+  final w = size.width, h = size.height;
+  final face = system.faceButtons;
+  final flat = system == GameSystem.nes;
+  // In units: the radius of a button, and how far the group reaches.
+  const r = 0.56, gap = 0.14;
+  final List<Offset> rel = switch (face.length) {
+    2 when flat => const [Offset(-r - gap / 2, 0), Offset(r + gap / 2, 0)],
+    2 => const [Offset(-0.62, 0.3), Offset(0.62, -0.3)],
+    3 => const [Offset(-1.2, 0.3), Offset.zero, Offset(1.2, -0.3)],
+    _ => const [
+      Offset(-0.92, 0),
+      Offset(0, -0.92),
+      Offset(0, 0.92),
+      Offset(0.92, 0),
+    ],
+  };
+  double reach(double Function(Offset) of) =>
+      rel.map((o) => of(o).abs()).reduce(math.max) + r;
+  final faceX = reach((o) => o.dx), faceY = reach((o) => o.dy);
+  const cell = 0.78;
+  final shoulders = system.hasShoulders ? 0.55 + 0.22 : 0.0;
+  final tall = shoulders + 3 * cell + 0.3 + 2 * faceY;
+  final wide = math.max(3 * cell, 2 * faceX);
+  final unit = math.min(
+    math.min((h - 34) / tall, 78.0),
+    // Leaves room for the column with Menu, Start and Select.
+    (w - 104) / wide,
+  );
+  final x = left ? 16 + wide * unit / 2 : w - 16 - wide * unit / 2;
+  final zones = <PadZone>[];
+  var y = math.max(12.0, (h - 22 - tall * unit) / 2);
+  if (system.hasShoulders) {
+    final sw = wide * unit / 2 - 6, sh = unit * 0.55;
+    zones
+      ..add(
+        PadZone(
+          {PadButton.l},
+          Rect.fromLTWH(x - sw - 6, y, sw, sh),
+          round: false,
+        ),
+      )
+      ..add(
+        PadZone({PadButton.r}, Rect.fromLTWH(x + 6, y, sw, sh), round: false),
+      );
+    y += shoulders * unit;
+  }
+  _addDpad(zones, Offset(x, y + 1.5 * cell * unit), cell * unit);
+  y += (3 * cell + 0.3 + faceY) * unit;
+  for (final (i, b) in face.indexed) {
+    zones.add(
+      PadZone(
+        {b},
+        Rect.fromCircle(center: Offset(x, y) + rel[i] * unit, radius: r * unit),
+      ),
+    );
+  }
+  final side = left ? w - 46 : 46.0;
+  for (final (i, b) in const [
+    PadButton.menu,
+    PadButton.select,
+    PadButton.start,
+  ].indexed) {
+    zones.add(
+      PadZone(
+        {b},
+        Rect.fromCenter(
+          center: Offset(side, h * (0.2 + i * 0.22)),
+          width: 64,
+          height: 30,
+        ),
+        round: false,
+      ),
+    );
+  }
+  return zones;
+}
+
 List<PadZone> _layoutN64(Size size, {required bool landscape}) {
   final zones = <PadZone>[];
   final w = size.width, h = size.height;
@@ -403,7 +497,10 @@ class ControllerPad extends StatefulWidget {
     this.theme = 'Neon',
     this.onStick,
     this.stickHaptics = false,
+    this.oneHand = OneHand.off,
   });
+
+  final OneHand oneHand;
 
   final bool stickHaptics;
 
@@ -580,6 +677,7 @@ class _ControllerPadState extends State<ControllerPad>
           widget.system,
           c.biggest,
           landscape: widget.landscape,
+          oneHand: widget.oneHand,
         );
         return Listener(
           behavior: HitTestBehavior.translucent,
@@ -943,7 +1041,7 @@ class _PadPainter extends CustomPainter {
       canvas,
       isC ? z.buttons.first.label : z.label ?? z.buttons.first.label,
       c,
-      combo ? 11 : r * (isC ? 0.7 : 0.52),
+      combo ? math.min(11, r * 0.75) : r * (isC ? 0.7 : 0.52),
       Colors.white.withValues(alpha: (on ? 1 : 0.85) * opacity),
     );
   }

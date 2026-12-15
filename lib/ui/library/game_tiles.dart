@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme.dart';
+import '../../challenge/challenge.dart';
 import '../../data/cover_maker.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
@@ -33,6 +34,22 @@ Future<void> openGame(BuildContext context, Game g, {String? stateId}) {
   );
 }
 
+/// The cover of a game that comes with Retrova, whether or not it was played.
+class FeaturedCover extends StatelessWidget {
+  const FeaturedCover(this.game, {super.key, this.radius = 16});
+  final FeaturedGame game;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: CustomPaint(
+      painter: FeaturedCoverPainter(game.id),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
 class GameCover extends StatelessWidget {
   const GameCover({super.key, required this.game, this.radius = 16});
   final Game game;
@@ -50,7 +67,7 @@ class GameCover extends StatelessWidget {
     final making = art == null && CoverMaker.instance.expects(game);
     final generated = CustomPaint(
       painter: drawn
-          ? const SignalCoverPainter()
+          ? FeaturedCoverPainter(game.id)
           : _PixelCoverPainter(game.name, game.system.tint, blank: making),
       child: making
           ? const Center(
@@ -81,34 +98,47 @@ class GameCover extends StatelessWidget {
   }
 }
 
-/// The Signal challenge as an 8-bit title screen: start lights on green.
-class SignalCoverPainter extends CustomPainter {
-  const SignalCoverPainter();
+/// The games that come with Retrova, as 8-bit title screens.
+class FeaturedCoverPainter extends CustomPainter {
+  const FeaturedCoverPainter(this.id);
+
+  /// Of the [FeaturedGame], or of its [Game].
+  final String id;
 
   static const _colors = {
     '*': Color(0xFFF4F4FF),
     '+': Color(0xFF6F78C8),
     '.': Color(0xFF0B0B2A),
     'A': Color(0xFF8F6A1E),
+    'B': Color(0xFF3CD0FF),
     'G': Color(0xFF5A6078),
     'L': Color(0xFF2BE36B),
     'O': Color(0xFFE2571E),
+    'P': Color(0xFFB896FF),
+    'Q': Color(0xFF7B4DE0),
     'R': Color(0xFF8E2232),
+    'S': Color(0xFFFF5CD0),
     'W': Color(0xFFFFF4D0),
     'Y': Color(0xFFFFC83D),
     'a': Color(0xFF5E4312),
+    'b': Color(0xFF0F8FC0),
     'c': Color(0xFFF4F4FF),
     'd': Color(0xFF23233F),
+    'f': Color(0xFFFF8A3D),
     'g': Color(0xFF343A52),
     'h': Color(0xFF9AA3C0),
     'k': Color(0xFF05050F),
     'l': Color(0xFF12A548),
     'n': Color(0xFF17174A),
+    'o': Color(0xFFB8391C),
+    'q': Color(0xFF4A2AA0),
     'r': Color(0xFF5E1422),
+    's': Color(0xFFB0208C),
     'w': Color(0xFFD6FFE0),
+    'y': Color(0xFFB06A00),
   };
 
-  static const _rows = [
+  static const _signal = [
     '.................+..............',
     '.........+..................*...',
     '..+...................+.........',
@@ -143,11 +173,88 @@ class SignalCoverPainter extends CustomPainter {
     'kkcckkcckkcckkcckkcckkcckkcckkcc',
   ];
 
+  static const _comet = [
+    '......................*......*..',
+    '.........................*......',
+    '....WWW..WW..W...W.WWWW.WWWWW...',
+    '.+.YOOO.YOOY.YY.YY.YOOO.OOYOO...',
+    '...Y....Y..Y.YOYOY.YYY....Y.....',
+    '...Y....Y..Y.Y.O.Y.YOO....Y.....',
+    '...OOOO.OOOO.O...O.OOOO...O+...f',
+    '....OOO..OO..O...O.OOOO...O.+of.',
+    '......................*....oofo.',
+    '..........................oofo..',
+    '+.......................ooofoo..',
+    '...............*.......ooffoo...',
+    '+....................ooofffo....',
+    '...................YYoofffoo....',
+    '..+.*......+.....YYYYYYffoo.....',
+    '+...............YYYYYYYYoo......',
+    '................YYWWYYYYoo......',
+    '...............YYWWWYYYYY.......',
+    '...............YYWWWYYYYY.......',
+    '*...............YYYYYYYY.+......',
+    '.......P........YYYYYYYY........',
+    '......PWP........YYYYYY.........',
+    '......PWP..........YY..*........',
+    '.....PPPPP.....*................',
+    '....PPPPPPP.....................',
+    '....P.oOo.P...............*.....',
+    '................................',
+    '................................',
+    '........PPPPPPPPPPPPPPPP........',
+    '....PPPPQQQQQQQQQQQQQQQQPPPP....',
+    '..PPPQQQQQQqqqqqqqqqqQQQQQQPPP..',
+    'PPQQQQQqqqqqqqqqqqqqqqqqqQQQQQPP',
+  ];
+
+  static const _echo = [
+    '.nn.......nnnnnnnnnnnn.......nn.',
+    'n......nnn............nnn......n',
+    '.....nWWWW..WWW.W..W..WW.nn.....',
+    '....n.YOOO.YOOO.Y..Y.YOOY..n....',
+    '..nn..YYY.nYnnnnYYYYnY..Y...nn..',
+    '.nn...YOOn.Y....YOOY.YnnY....nn.',
+    'nn....OOOO.OOOO.O..O.OOOOn....nn',
+    'n....nOOOO..OOO.O..O..OO.nn....n',
+    '....n......nnnnnnnnnn......n....',
+    '...n.....nn..........nn.....n...',
+    '..nn....n..............n....nn..',
+    '..n....n......BBBB......n....n..',
+    '.n....n.....nBB**Bbn.....n....n.',
+    '.n...n....nn.B****b.nn....n...n.',
+    'n...nn...nn..BB**Bb..nn...nn...n',
+    'n...n....n...BB**Bb...n....n...n',
+    'n...n...n.....bbbb.....n...n...n',
+    '...n....n..............n....n...',
+    '...n...SSSS..........LLLL...n...',
+    '...n..SS*SSs........LLL*Ll..n...',
+    '...n..S****s...hh...L****l..n...',
+    '...n..S****s...hh...L****l..n...',
+    '...n..SS*SSs........LLL*Ll..n...',
+    '...n...ssss..........llll...n...',
+    'n...n...n..............n...n...n',
+    'n...n....n....YYYY....n....n...n',
+    'n...nn...nn..YY**Yy..nn...nn...n',
+    '.n...n....nn.YY**Yy.nn....n...n.',
+    '.n....n.....nY****yn.....n....n.',
+    '..n....n.....YY**Yy.....n....n..',
+    '..nn....n.....yyyy.....n....nn..',
+    '...n.....nn..........nn.....n...',
+  ];
+
+  List<String> get _rows => switch (id.replaceFirst('featured-', '')) {
+    'comet' => _comet,
+    'echo' => _echo,
+    _ => _signal,
+  };
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width / _rows.first.length, h = size.height / _rows.length;
+    final rows = _rows;
+    final w = size.width / rows.first.length, h = size.height / rows.length;
     final paint = Paint()..isAntiAlias = false;
-    for (final (y, row) in _rows.indexed) {
+    for (final (y, row) in rows.indexed) {
       for (var x = 0, end = 0; x < row.length; x = end) {
         while (end < row.length && row[end] == row[x]) {
           end++;
@@ -161,7 +268,7 @@ class SignalCoverPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant SignalCoverPainter old) => false;
+  bool shouldRepaint(covariant FeaturedCoverPainter old) => old.id != id;
 }
 
 class _PixelCoverPainter extends CustomPainter {

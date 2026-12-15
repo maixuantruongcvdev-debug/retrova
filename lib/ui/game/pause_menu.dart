@@ -20,6 +20,8 @@ enum PauseAction {
   cheats,
   fastForward,
   fastForwardSpeed,
+  gameSpeed,
+  speedrun,
   holdButtons,
   screenshot,
   achievements,
@@ -44,6 +46,7 @@ Future<PauseAction?> showPauseMenu(
   bool challenge = false,
   bool clips = false,
   int? link,
+  bool speedrun = false,
   EdgeInsets Function(Size)? menuInsets,
 }) {
   return Navigator.of(context).push<PauseAction>(
@@ -66,6 +69,7 @@ Future<PauseAction?> showPauseMenu(
             challenge: challenge,
             clips: clips,
             link: link,
+            speedrun: speedrun,
           ),
         ),
       ),
@@ -127,9 +131,12 @@ class _PauseOverlay extends StatelessWidget {
     this.challenge = false,
     this.clips = false,
     this.link,
+    this.speedrun = false,
   });
 
   final int? link;
+
+  final bool speedrun;
 
   final bool achievements;
 
@@ -143,6 +150,7 @@ class _PauseOverlay extends StatelessWidget {
   final PauseButtonPlacement placement;
 
   static const _speeds = [2.0, 3.0, 4.0, 8.0];
+  static const _slow = [1.0, 0.75, 0.5];
 
   @override
   Widget build(BuildContext context) {
@@ -217,6 +225,40 @@ class _PauseOverlay extends StatelessWidget {
             },
             child: child,
           ),
+        ),
+        _Key(
+          'tortoise.fill',
+          CupertinoIcons.tortoise_fill,
+          'Slow Motion',
+          null,
+          caption: store.settings.gameSpeed == 1
+              ? 'Slow Motion'
+              : 'Slow ${store.settings.gameSpeed}×',
+          active: store.settings.gameSpeed != 1,
+          wrap: (child) => AdaptivePopupMenuButton.widget<double>(
+            items: [
+              for (final s in _slow)
+                AdaptivePopupMenuItem<double>(
+                  label: s == 1 ? 'Normal Speed' : '$s×',
+                  value: s,
+                  selected: store.settings.gameSpeed == s,
+                ),
+            ],
+            onSelected: (i, _) async {
+              store.settings.gameSpeed = _slow[i];
+              await store.save();
+              if (context.mounted) pop(PauseAction.gameSpeed);
+            },
+            child: child,
+          ),
+        ),
+        _Key(
+          'timer',
+          CupertinoIcons.timer,
+          'Speedrun Timer',
+          () => pop(PauseAction.speedrun),
+          caption: 'Speedrun',
+          active: speedrun,
         ),
       ],
       if (clips)
@@ -485,7 +527,11 @@ class _PauseOverlay extends StatelessWidget {
         late final Widget grid;
         if (wide) {
           final u = math.min((w - 5 * gap) / 6, (h - 70 - gap) / 2);
-          final side = 2 * u + gap;
+          // The named keys need more room than the pictures.
+          final side = square.isEmpty
+              ? 2 * u + gap
+              : math.min(2 * u + gap, math.max(150.0, w * 0.26));
+          final rest = math.min(w - 2 * side - 2 * gap, 2 * 180 + gap);
           grid = Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -496,8 +542,8 @@ class _PauseOverlay extends StatelessWidget {
               if (square.isNotEmpty) ...[
                 const SizedBox(width: gap),
                 SizedBox(
-                  width: side,
-                  child: wides(side, gap, (j, w) => rise(2 + 0.3 * j, w)),
+                  width: rest,
+                  child: wides(rest, gap, (j, w) => rise(2 + 0.3 * j, w)),
                 ),
               ],
             ],
@@ -988,7 +1034,7 @@ class _Wide extends StatelessWidget {
     child: _Module(
       width: width,
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: width < 160 ? 11 : 16),
       child: Row(
         children: [
           OIcon(
@@ -997,16 +1043,19 @@ class _Wide extends StatelessWidget {
             size: 19,
             color: k.active ? OrbitColors.glow : CupertinoColors.white,
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: width < 160 ? 8 : 12),
           Expanded(
-            child: Text(
-              k.caption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: CupertinoColors.white,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                k.caption,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: CupertinoColors.white,
+                ),
               ),
             ),
           ),

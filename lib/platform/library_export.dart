@@ -10,6 +10,7 @@ import '../challenge/challenge.dart';
 import '../challenge/play_now.dart';
 import '../data/store.dart';
 import '../ui/game/game_screen.dart';
+import '../ui/library/game_tiles.dart';
 import '../ui/widgets/dialogs.dart';
 import '../models/models.dart';
 
@@ -38,8 +39,38 @@ class LibraryExport {
       for (final link in pending ?? const <String>[]) {
         await handle(link);
       }
-    } on MissingPluginException catch (_) {
+    } on MissingPluginException catch (_) {}
+  }
+
+  /// From the widget, Siri and Shortcuts: `continue` opens a game where it was
+  /// left, the last one without [id]; `run` starts a timed challenge.
+  Future<void> _play(String host, String? id) async {
+    final game = id == null || host == 'run'
+        ? _store.recentlyPlayed.firstOrNull
+        : _store.gameById(id);
+    final nav = _navigator?.currentState;
+    if (nav == null) return;
+    final open = GameScreenState.current;
+    if (host == 'continue' && open != null && open.widget.game.id == game?.id) {
+      return;
     }
+    await open?.close();
+    nav.popUntil((r) => r.isFirst);
+    final context = _navigator?.currentContext;
+    if (context == null || !context.mounted) return;
+    if (host == 'continue' && game != null) {
+      final state = _store.statesFor(game.id, kind: StateKind.auto).firstOrNull;
+      unawaited(openGame(context, game, stateId: state?.id));
+      return;
+    }
+    final catalog = await FeaturedGame.catalog();
+    if (!context.mounted) return;
+    unawaited(
+      playNow(
+        context,
+        game: catalog.where((f) => f.id == id).firstOrNull ?? catalog.first,
+      ),
+    );
   }
 
   static Uri? reply(Uri request, List<Game> games, {required bool enabled}) {
@@ -85,6 +116,10 @@ class LibraryExport {
           );
         }
       }
+      return;
+    }
+    if (host == 'continue' || host == 'run') {
+      await _play(host, request.pathSegments.firstOrNull);
       return;
     }
     if (host == 'challenge' || host == 'skin') {

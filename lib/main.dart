@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import 'app_info.dart';
 import 'app/theme.dart';
+import 'challenge/play_now.dart';
 import 'core/achievements.dart';
 import 'data/cover_maker.dart';
 import 'data/store.dart';
@@ -16,6 +17,8 @@ import 'debug/bench.dart';
 import 'platform/app_store.dart';
 import 'platform/cloud_sync.dart';
 import 'platform/external_display.dart';
+import 'platform/game_center.dart';
+import 'platform/home_widget.dart';
 import 'platform/handoff.dart';
 import 'platform/hinge.dart';
 import 'platform/home_shortcuts.dart';
@@ -59,6 +62,7 @@ Future<void> main() async {
   );
   final navigator = GlobalKey<NavigatorState>();
   LicenseRegistry.addLicense(_coreLicenses);
+  await refreshFeatured(store);
   const open = String.fromEnvironment('ORBIT_OPEN');
   if (benchSeconds == 0) CoverMaker.instance.start(store);
   runApp(
@@ -69,7 +73,9 @@ Future<void> main() async {
     ),
   );
   if (benchSeconds == 0) unawaited(AppStore.instance.check());
+  if (benchSeconds == 0) unawaited(GameCenter.instance.start(store));
   await HomeShortcuts.instance.init(store, navigator);
+  HomeWidget.instance.init(store);
   await Handoff.instance.init(store, navigator);
   LibraryExport.instance.openSkin = openSkinPage;
   await LibraryExport.instance.init(store, navigator: navigator);

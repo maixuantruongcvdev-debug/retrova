@@ -6,8 +6,33 @@
     "system": "gbc",
     "rom": "signal.gbc",
     "seconds": 60,
-    "rules": "Tap A the moment the screen turns green. Too early costs 5.",
+    "rules": "Press A when the light turns green. Too early costs 5.",
     "author": "Retrova",
-    "score": {"offset": 0, "bytes": 2, "format": "bcd"}
+    "score": {"offset": 0, "bytes": 2, "format": "bcd"},
+    "seed": 4
+  },
+  {
+    "id": "comet",
+    "title": "Comet",
+    "challenge": "Comet Catch",
+    "system": "gbc",
+    "rom": "comet.gbc",
+    "seconds": 60,
+    "rules": "Catch comets with the D-pad. A rock costs 5.",
+    "author": "Retrova",
+    "score": {"offset": 0, "bytes": 2, "format": "bcd"},
+    "seed": 4
+  },
+  {
+    "id": "echo",
+    "title": "Echo",
+    "challenge": "Echo Chain",
+    "system": "gbc",
+    "rom": "echo.gbc",
+    "seconds": 60,
+    "rules": "Repeat the lights with the D-pad. A wrong one costs 5.",
+    "author": "Retrova",
+    "score": {"offset": 0, "bytes": 2, "format": "bcd"},
+    "seed": 4
   }
 ]

@@ -80,8 +80,7 @@ class RetroAchievements extends ChangeNotifier {
     try {
       username = await _keychain.read(key: _userKey);
       _token = await _keychain.read(key: _tokenKey);
-    } on Exception catch (_) {
-    }
+    } on Exception catch (_) {}
     notifyListeners();
   }
 

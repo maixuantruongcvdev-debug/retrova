@@ -65,6 +65,9 @@ external void orbit_audio_set_muted(bool a0);
 @Native<Void Function(Float)>()
 external void orbit_audio_set_volume(double a0);
 
+@Native<Void Function(Double)>()
+external void orbit_audio_set_speed(double a0);
+
 @Native<Void Function(Bool)>()
 external void orbit_audio_respect_silent_mode(bool a0);
 
@@ -215,6 +218,7 @@ const api = HostApi(
   audioPause: orbit_audio_pause,
   audioSetMuted: orbit_audio_set_muted,
   audioSetVolume: orbit_audio_set_volume,
+  audioSetSpeed: orbit_audio_set_speed,
   audioRespectSilentMode: orbit_audio_respect_silent_mode,
   audioSession: orbit_audio_session,
   setMicrophone: orbit_set_microphone,

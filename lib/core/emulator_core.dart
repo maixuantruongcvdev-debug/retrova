@@ -67,6 +67,10 @@ abstract class EmulatorCore {
 
   int get linkState => 0;
   set muted(bool value) {}
+
+  /// How fast the sound plays, 0.5 to 1.
+  set audioSpeed(double value) {}
+
   set respectSilentMode(bool value) {}
 
   set microphone(bool value) {}

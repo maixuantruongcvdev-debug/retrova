@@ -48,34 +48,156 @@ class FilterSpec {
 abstract final class ScreenFilters {
   static Directory? directory;
 
+  /// For players who cannot tell some colours apart. On top of any filter.
+  static ColorHelp help = ColorHelp.off;
+
+  /// What the eye misses, by the model of Machado, Oliveira and Fernandes
+  /// (2009), added to the colours it does see.
+  static const helpMatrices = <ColorHelp, List<double>>{
+    ColorHelp.red: [
+      1.000,
+      0.000,
+      0.000,
+      0,
+      0,
+      0.479,
+      0.477,
+      0.044,
+      0,
+      0,
+      0.597,
+      -0.689,
+      1.091,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ],
+    ColorHelp.green: [
+      1.437,
+      -0.631,
+      0.195,
+      0,
+      0,
+      0.000,
+      1.000,
+      0.000,
+      0,
+      0,
+      -0.184,
+      0.186,
+      0.998,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ],
+    ColorHelp.blue: [
+      0.741,
+      -0.407,
+      0.666,
+      0,
+      0,
+      0.075,
+      0.585,
+      0.340,
+      0,
+      0,
+      0.000,
+      0.000,
+      1.000,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ],
+  };
+
   static const _crt = FilterSpec(
     scanlines: 0.4,
     vignette: 0.45,
     colorMatrix: [
-      1.12, 0, 0, 0, -6,
-      0, 1.12, 0, 0, -6,
-      0, 0, 1.12, 0, -6,
-      0, 0, 0, 1, 0,
+      1.12,
+      0,
+      0,
+      0,
+      -6,
+      0,
+      1.12,
+      0,
+      0,
+      -6,
+      0,
+      0,
+      1.12,
+      0,
+      -6,
+      0,
+      0,
+      0,
+      1,
+      0,
     ],
   );
 
   static const _dmg = FilterSpec(
     grid: 0.25,
     colorMatrix: [
-      0.13, 0.25, 0.05, 0, 30,
-      0.15, 0.36, 0.07, 0, 48,
-      0.03, 0.08, 0.02, 0, 15,
-      0, 0, 0, 1, 0,
+      0.13,
+      0.25,
+      0.05,
+      0,
+      30,
+      0.15,
+      0.36,
+      0.07,
+      0,
+      48,
+      0.03,
+      0.08,
+      0.02,
+      0,
+      15,
+      0,
+      0,
+      0,
+      1,
+      0,
     ],
   );
 
   static const _handheld = FilterSpec(
     grid: 0.3,
     colorMatrix: [
-      0.80, 0.14, 0.06, 0, 12,
-      0.08, 0.78, 0.14, 0, 12,
-      0.06, 0.12, 0.82, 0, 14,
-      0, 0, 0, 1, 0,
+      0.80,
+      0.14,
+      0.06,
+      0,
+      12,
+      0.08,
+      0.78,
+      0.14,
+      0,
+      12,
+      0.06,
+      0.12,
+      0.82,
+      0,
+      14,
+      0,
+      0,
+      0,
+      1,
+      0,
     ],
   );
 
@@ -99,10 +221,26 @@ abstract final class ScreenFilters {
     scanlines: 0.3,
     vignette: 0.3,
     colorMatrix: [
-      1.25, -0.12, -0.03, 0, -8,
-      -0.06, 1.2, -0.04, 0, -8,
-      -0.05, -0.1, 1.25, 0, -8,
-      0, 0, 0, 1, 0,
+      1.25,
+      -0.12,
+      -0.03,
+      0,
+      -8,
+      -0.06,
+      1.2,
+      -0.04,
+      0,
+      -8,
+      -0.05,
+      -0.1,
+      1.25,
+      0,
+      -8,
+      0,
+      0,
+      0,
+      1,
+      0,
     ],
   );
 
@@ -165,6 +303,13 @@ class ScreenFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spec = ScreenFilters.resolve(filter);
+    final help = ScreenFilters.helpMatrices[ScreenFilters.help];
+    final child = help == null
+        ? this.child
+        : ColorFiltered(
+            colorFilter: ColorFilter.matrix(help),
+            child: this.child,
+          );
     if (spec == null || rows <= 0 || columns <= 0) return child;
     final matrix = spec.colorMatrix;
     final overlay = spec.overlay;

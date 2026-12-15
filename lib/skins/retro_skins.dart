@@ -1060,7 +1060,12 @@ class RetroPadPainter extends CustomPainter {
         .firstOrNull;
     // Below the menu button, which sits on the light shell.
     final top = math.max(up.top - 26, (menu?.rect.bottom ?? 0) + 6);
-    final panel = Rect.fromLTRB(12, top, size.width - 12, size.height - (_small ? 8 : 16));
+    final panel = Rect.fromLTRB(
+      12,
+      top,
+      size.width - 12,
+      size.height - (_small ? 8 : 16),
+    );
     canvas.drawRRect(
       RRect.fromRectAndCorners(
         panel,
@@ -1578,15 +1583,15 @@ class RetroSkinPreview extends StatelessWidget {
   final RetroSkin skin;
 
   static BorderRadius radiusOf(RetroFamily family) => switch (family) {
-      RetroFamily.pocket || RetroFamily.color => const BorderRadius.only(
-        topLeft: Radius.circular(10),
-        topRight: Radius.circular(10),
-        bottomLeft: Radius.circular(10),
-        bottomRight: Radius.circular(30),
-      ),
-      RetroFamily.nes => BorderRadius.circular(6),
-      RetroFamily.flip || RetroFamily.ds => BorderRadius.circular(16),
-      _ => BorderRadius.circular(40),
+    RetroFamily.pocket || RetroFamily.color => const BorderRadius.only(
+      topLeft: Radius.circular(10),
+      topRight: Radius.circular(10),
+      bottomLeft: Radius.circular(10),
+      bottomRight: Radius.circular(30),
+    ),
+    RetroFamily.nes => BorderRadius.circular(6),
+    RetroFamily.flip || RetroFamily.ds => BorderRadius.circular(16),
+    _ => BorderRadius.circular(40),
   };
 
   @override

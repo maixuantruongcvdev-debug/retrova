@@ -92,7 +92,7 @@ class _FilesArtState extends State<FilesArt>
             child: CustomPaint(
               size: Size.square(tile),
               painter: i == 0
-                  ? const SignalCoverPainter()
+                  ? const FeaturedCoverPainter('signal')
                   : _ScenePainter(i - 1),
             ),
           );

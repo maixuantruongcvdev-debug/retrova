@@ -79,9 +79,7 @@ class SkinStore {
     await folder.create(recursive: true);
     for (final entry in archive.files) {
       if (!entry.isFile) continue;
-      final name = entry.name
-          .split('/')
-          .last;
+      final name = entry.name.split('/').last;
       if (name.isEmpty || name.startsWith('.')) continue;
       await File('${folder.path}/$name')
           .writeAsBytes(entry.content as List<int>);

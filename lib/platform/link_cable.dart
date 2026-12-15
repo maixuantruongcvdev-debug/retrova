@@ -21,8 +21,7 @@ class LinkCable {
     final c = (1000 + Random.secure().nextInt(9000)).toString();
     try {
       await _channel.invokeMethod('advertise', {'code': c, 'port': port});
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
     return code = c;
   }
 
@@ -42,7 +41,6 @@ class LinkCable {
     core.linkClose();
     try {
       await _channel.invokeMethod('stop');
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 }

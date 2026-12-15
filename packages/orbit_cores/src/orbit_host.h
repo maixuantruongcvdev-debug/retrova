@@ -33,6 +33,7 @@ void orbit_audio_start(void);
 void orbit_audio_pause(void);
 void orbit_audio_set_muted(bool muted);
 void orbit_audio_set_volume(float volume);
+void orbit_audio_set_speed(double speed);
 void orbit_audio_respect_silent_mode(bool respect);
 void orbit_audio_session(bool respect_silent, bool mix, bool pause_others);
 

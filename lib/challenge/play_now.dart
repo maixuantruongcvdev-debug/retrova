@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 
 import '../data/store.dart';
 import '../models/models.dart';
@@ -21,7 +24,7 @@ Future<Game> installFeatured(OrbitStore store, FeaturedGame f) async {
       );
   final file = store.romFile(game);
   final rom = await f.romBytes();
-  if (!await file.exists() || await file.length() != rom.length) {
+  if (!await file.exists() || !listEquals(await file.readAsBytes(), rom)) {
     await file.parent.create(recursive: true);
     await file.writeAsBytes(rom);
   }
@@ -32,11 +35,42 @@ Future<Game> installFeatured(OrbitStore store, FeaturedGame f) async {
   return game;
 }
 
-Future<void> playNow(BuildContext context, {Challenge? challenge}) async {
+/// Brings the games that came with an older version of the app up to date.
+Future<void> refreshFeatured(OrbitStore store) async {
+  for (final f in await FeaturedGame.catalog()) {
+    if (store.gameById(f.gameId) == null) continue;
+    try {
+      await installFeatured(store, f);
+    } on FileSystemException catch (e) {
+      // A full disk must not keep the app from opening.
+      store.log('${f.title}: $e');
+    }
+  }
+}
+
+Future<FinishedRun?> playPartyTurn(
+  BuildContext context,
+  FeaturedGame f,
+  PartyTurn turn,
+) async {
+  final game = await installFeatured(StoreScope.read(context), f);
+  if (!context.mounted) return null;
+  return Navigator.of(context).push(
+    ZoomRoute<FinishedRun>(
+      builder: (_) => GameScreen(game: game, featured: f, turn: turn),
+    ),
+  );
+}
+
+Future<void> playNow(
+  BuildContext context, {
+  Challenge? challenge,
+  FeaturedGame? game,
+}) async {
   final store = StoreScope.read(context);
   final catalog = await FeaturedGame.catalog();
   if (!context.mounted || catalog.isEmpty) return;
-  final index = challenge?.game ?? 0;
+  final index = challenge?.game ?? game?.index ?? 0;
   if (index >= catalog.length) {
     await inform(
       context,
@@ -46,13 +80,13 @@ Future<void> playNow(BuildContext context, {Challenge? challenge}) async {
     return;
   }
   final featured = catalog[index];
-  final game = await installFeatured(store, featured);
+  final file = await installFeatured(store, featured);
   if (!context.mounted) return;
   await Navigator.of(context).push(
     ZoomRoute<void>(
       from: zoomSource(context),
       builder: (_) =>
-          GameScreen(game: game, featured: featured, challenge: challenge),
+          GameScreen(game: file, featured: featured, challenge: challenge),
     ),
   );
 }

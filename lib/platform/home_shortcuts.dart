@@ -34,8 +34,7 @@ class HomeShortcuts {
     try {
       final pending = await _channel.invokeMethod<String>('pending');
       WidgetsBinding.instance.addPostFrameCallback((_) => _open(pending));
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
   void _publish() {

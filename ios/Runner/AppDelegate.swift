@@ -46,6 +46,8 @@ import UniformTypeIdentifiers
       StoreLink.register(messenger: registrar.messenger())
       ClipWriter.register(messenger: registrar.messenger())
       LinkFinder.register(messenger: registrar.messenger())
+      GameCenter.register(messenger: registrar.messenger())
+      HomeWidget.register(messenger: registrar.messenger())
       if pending.1 == nil {
         ExternalDisplay.shared.register(messenger: registrar.messenger())
         HomeShortcuts.shared.register(messenger: registrar.messenger())
@@ -443,21 +445,25 @@ final class OrbitLinks {
   private var channel: FlutterMethodChannel?
   private var pending: [String] = []
 
+  /// Links that come before the app has asked for them would be lost.
+  private var asked = false
+
   func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "orbit/links", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
       guard call.method == "pending" else { return result(FlutterMethodNotImplemented) }
       result(self?.pending ?? [])
       self?.pending.removeAll()
+      self?.asked = true
     }
     self.channel = channel
   }
 
   @discardableResult
   func handle(_ url: URL) -> Bool {
-    let hosts: Set<String> = ["gameinfo", "challenge", "skin", "link"]
+    let hosts: Set<String> = ["gameinfo", "challenge", "skin", "link", "continue", "run"]
     guard url.scheme?.lowercased() == "retrova", hosts.contains(url.host?.lowercased() ?? "") else { return false }
-    if let channel {
+    if asked, let channel {
       channel.invokeMethod("open", arguments: url.absoluteString)
     } else {
       pending.append(url.absoluteString)

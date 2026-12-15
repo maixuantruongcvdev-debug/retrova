@@ -32,6 +32,7 @@ const inputActions = [
   'quickSave',
   'quickLoad',
   'screenshot',
+  'split',
 ];
 
 String actionLabel(String action) => switch (action) {
@@ -41,15 +42,31 @@ String actionLabel(String action) => switch (action) {
   'quickSave' => 'Quick Save',
   'quickLoad' => 'Quick Load',
   'screenshot' => 'Screenshot',
+  'split' => 'Speedrun Split',
   _ => action,
 };
 
 const padInputs = [
-  'up', 'down', 'left', 'right',
-  'south', 'east', 'west', 'north',
-  'l1', 'r1', 'l2', 'r2', 'l3', 'r3',
-  'start', 'select',
-  'rsUp', 'rsDown', 'rsLeft', 'rsRight',
+  'up',
+  'down',
+  'left',
+  'right',
+  'south',
+  'east',
+  'west',
+  'north',
+  'l1',
+  'r1',
+  'l2',
+  'r2',
+  'l3',
+  'r3',
+  'start',
+  'select',
+  'rsUp',
+  'rsDown',
+  'rsLeft',
+  'rsRight',
 ];
 
 String padInputLabel(String id) => switch (id) {
@@ -77,7 +94,10 @@ String padInputLabel(String id) => switch (id) {
 };
 
 List<String> mappableTargets(GameSystem system) => [
-  'up', 'down', 'left', 'right',
+  'up',
+  'down',
+  'left',
+  'right',
   for (final b in system.faceButtons) b.name,
   if (system == GameSystem.genesis) ...['x', 'y', 'z'],
   if (system.hasShoulders) ...['l', 'r'],

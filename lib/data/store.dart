@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/models.dart';
+import 'journal.dart';
 import 'save_transfer.dart';
 import '../core/core_options.dart';
 import '../skins/controller_skin.dart';
@@ -22,6 +23,7 @@ class OrbitStore extends ChangeNotifier {
   final Directory root;
 
   late final SkinStore skins = SkinStore(root);
+  late final Journal journal = Journal(root);
 
   ControllerSkin? skinFor(
     GameSystem system, {
@@ -67,6 +69,7 @@ class OrbitStore extends ChangeNotifier {
       await Directory('${docs.path}/$d').create(recursive: true);
     }
     await store._load();
+    await store.journal.load();
     for (final f in store.previewsDir.listSync()) {
       final name = f.uri.pathSegments.last;
       if (name.endsWith('.png')) {
@@ -180,15 +183,18 @@ class OrbitStore extends ChangeNotifier {
   Future<void> save() {
     notifyListeners();
     final text = jsonEncode({
-        'games': games.map((g) => g.toJson()).toList(),
-        'states': states.map((s) => s.toJson()).toList(),
-        'cheats': cheats.map((c) => c.toJson()).toList(),
-        'settings': settings.toJson(),
-        'deleted': deleted.map((k, v) => MapEntry(k, v.toIso8601String())),
-      });
+      'games': games.map((g) => g.toJson()).toList(),
+      'states': states.map((s) => s.toJson()).toList(),
+      'cheats': cheats.map((c) => c.toJson()).toList(),
+      'settings': settings.toJson(),
+      'deleted': deleted.map((k, v) => MapEntry(k, v.toIso8601String())),
+    });
     // One at a time, and into a new file that then takes the old one's place:
     // iOS can end the app in the middle of a write.
-    return _saving = _saving.then((_) => _write(text), onError: (_) => _write(text));
+    return _saving = _saving.then(
+      (_) => _write(text),
+      onError: (_) => _write(text),
+    );
   }
 
   Future<void> _write(String text) async {

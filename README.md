@@ -1,8 +1,10 @@
 # Retrova
 
 A retro game library and player for iPhone and iPad, written in Flutter.
-It plays game files the user already owns. No commercial games or console
-system files are included.
+It plays game files the user already owns. No commercial games are included,
+and no console system files have to be added. As in the upstream projects,
+melonDS starts DS games with the free DraStic replacement BIOS, and bsnes
+contains the 64-byte start-up program (IPL) of the SNES sound chip.
 
 ## Build
 
@@ -17,6 +19,9 @@ The emulator cores are compiled from source by
 `packages/orbit_cores/hook/build.dart` during the build. The files, defines and
 flags of each core are listed in `packages/orbit_cores/hook/cores/*.json`.
 Nothing is downloaded as a prebuilt binary.
+
+The three games included, Signal, Comet and Echo, were made for Retrova. They
+are built from `tool/games` with `python3 tool/games/make.py`.
 
 Set your own team and bundle identifier in Xcode to run it on a device.
 

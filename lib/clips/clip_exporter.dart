@@ -24,10 +24,17 @@ class ClipExporter {
     final now = core.saveState();
     final step = core.fps > 45 ? 2 : 1;
     var began = false;
-    try {
+    // Loading a state also runs one frame. That is the first frame of the
+    // replay, so it needs the first input, and the loops go on from the second.
+    void rewind() {
+      plan.inputs.first.applyTo(core);
       core.loadState(plan.state);
+    }
+
+    try {
       core.capturingAudio = true;
-      for (var i = 0; i < plan.inputs.length; i++) {
+      rewind();
+      for (var i = 1; i < plan.inputs.length; i++) {
         if (i == plan.skip) core.takeCapturedAudio();
         plan.inputs[i].applyTo(core);
         core.runFrame();
@@ -46,9 +53,9 @@ class ClipExporter {
           }) ??
           false;
       if (!began) return null;
-      core.loadState(plan.state);
+      rewind();
       final frames = plan.inputs.length - plan.skip;
-      for (var i = 0; i < plan.inputs.length; i++) {
+      for (var i = 1; i < plan.inputs.length; i++) {
         plan.inputs[i].applyTo(core);
         core.runFrame();
         final n = i - plan.skip;

@@ -70,8 +70,7 @@ class CloudSync extends ChangeNotifier {
     } finally {
       try {
         await _channel.invokeMethod('close');
-      } on MissingPluginException catch (_) {
-      }
+      } on MissingPluginException catch (_) {}
       busy = false;
       notifyListeners();
     }

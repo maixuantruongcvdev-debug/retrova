@@ -171,7 +171,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                           _Step(
                             wide: wide,
                             title: 'Welcome to Retrova',
-                            text: 'The classic games you own, in one place.',
+                            text: 'Quick games to share with friends, and the classics you own.',
                             art: _planet(),
                             extra: _Systems(wide: wide),
                           ),
@@ -195,7 +195,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             wide: wide,
                             title: 'Ready to Play?',
                             text:
-                                'Start with Signal, the game that comes with '
+                                'Start with Signal, one of three games made for '
                                 'Retrova. You have 60 seconds.',
                             art: _cover(),
                             extra: const _Extras(),
@@ -344,7 +344,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(34),
-                child: const CustomPaint(painter: SignalCoverPainter()),
+                child: const CustomPaint(
+                  painter: FeaturedCoverPainter('signal'),
+                ),
               ),
             ),
           ),
@@ -478,9 +480,9 @@ class _Extras extends StatelessWidget {
   const _Extras();
 
   static const _all = [
-    ('bookmark.fill', CupertinoIcons.bookmark_fill, 'Save\nanywhere'),
-    ('forward.fill', CupertinoIcons.forward_fill, 'Speed up\nto 8×'),
-    ('tv.fill', CupertinoIcons.tv_fill, 'Controllers\nand TV'),
+    ('flag.2.crossed.fill', CupertinoIcons.flag_fill, 'Race a\nfriend\'s run'),
+    ('person.3.fill', CupertinoIcons.person_3_fill, 'Party for\n2 to 8'),
+    ('tortoise.fill', CupertinoIcons.tortoise_fill, 'Slow motion\nand assists'),
   ];
 
   @override

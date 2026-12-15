@@ -43,8 +43,7 @@ class ControllerSkin {
   };
 
   static ControllerSkin parse(Map<String, dynamic> info, String directory) {
-    final system =
-        _gameTypes['${info['gameTypeIdentifier']}'.split('.').last];
+    final system = _gameTypes['${info['gameTypeIdentifier']}'.split('.').last];
     if (system == null) {
       throw FormatException(
         'Unsupported system: ${info['gameTypeIdentifier']}',
@@ -66,8 +65,7 @@ class ControllerSkin {
       if (f is Map) {
         try {
           large = _parseFamily(f);
-        } on FormatException catch (_) {
-        }
+        } on FormatException catch (_) {}
       }
     }
     if (parsed.isEmpty) {

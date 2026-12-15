@@ -24,6 +24,7 @@ class HostApi {
     required this.audioPause,
     required this.audioSetMuted,
     required this.audioSetVolume,
+    required this.audioSetSpeed,
     required this.audioRespectSilentMode,
     required this.audioSession,
     required this.setMicrophone,
@@ -89,6 +90,7 @@ class HostApi {
   final void Function() audioPause;
   final void Function(bool) audioSetMuted;
   final void Function(double) audioSetVolume;
+  final void Function(double) audioSetSpeed;
   final void Function(bool) audioRespectSilentMode;
   final void Function(bool, bool, bool) audioSession;
   final void Function(bool) setMicrophone;

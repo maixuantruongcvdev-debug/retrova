@@ -21,8 +21,7 @@ class Hinge {
     try {
       final now = await _channel.invokeMapMethod<String, Object?>('get');
       if (now != null) _set(now);
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
   bool get unfolded =>

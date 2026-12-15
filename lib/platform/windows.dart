@@ -48,7 +48,6 @@ class OrbitWindows {
     if (!supported) return;
     try {
       await _channel.invokeMethod('release', coreKey(system));
-    } on PlatformException catch (_) {
-    }
+    } on PlatformException catch (_) {}
   }
 }

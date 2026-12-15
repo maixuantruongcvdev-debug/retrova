@@ -12,21 +12,25 @@ import '../../app_info.dart';
 import '../guide/guide_screen.dart';
 import '../../challenge/challenge.dart';
 import '../../challenge/play_now.dart';
+import '../../data/journal.dart';
 import '../../data/rating_moment.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
 import '../../platform/app_store.dart';
+import '../../platform/game_center.dart';
+import '../challenge/party.dart';
 import '../challenge/results_sheet.dart';
 import '../game/game_screen.dart';
+import '../journal/journal_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/skin_gallery.dart';
 import '../welcome/update_screen.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/motion.dart';
 import '../widgets/orbit_kit.dart';
 import 'game_tiles.dart';
 
 const _dim = Color(0x99EBEBF5);
-const _card = Color(0xFF111114);
 
 sealed class _Filter {
   const _Filter();
@@ -553,7 +557,12 @@ class _UpNext extends StatelessWidget {
     return FutureBuilder<List<FeaturedGame>>(
       future: FeaturedGame.catalog(),
       builder: (context, snap) {
-        final f = snap.data?.firstOrNull;
+        // Another one each day.
+        final all = snap.data ?? const <FeaturedGame>[];
+        final f = all.isEmpty
+            ? null
+            : all[DateTime.now().difference(DateTime(2026)).inDays %
+                  all.length];
         final g = game;
         final rows = <Widget>[
           if (g != null)
@@ -589,7 +598,7 @@ class _UpNext extends StatelessWidget {
               subtitle: 'Timed challenge · ${f.seconds} s',
               label: 'Play ${f.challenge}',
               primary: false,
-              onTap: () => playNow(context),
+              onTap: () => playNow(context, game: f),
             ),
         ];
         if (rows.isEmpty) return const SizedBox.shrink();
@@ -750,8 +759,33 @@ class _UpRowState extends State<_UpRow> {
 class _PlayTab extends StatelessWidget {
   const _PlayTab();
 
+  Future<void> _code(BuildContext context) async {
+    final c = await askChallengeCode(context);
+    if (c != null && context.mounted) await playNow(context, challenge: c);
+  }
+
+  Future<void> _boards(BuildContext context) async {
+    final trouble = await GameCenter.instance.open(StoreScope.read(context));
+    if (trouble == null || !context.mounted) return;
+    if (trouble == GameCenterTrouble.signedOut) {
+      await inform(
+        context,
+        'Not Signed In',
+        'Sign in to Game Center in the Settings app, then try again.',
+      );
+    } else {
+      await inform(
+        context,
+        'Leaderboards Not Available',
+        'Game Center cannot be reached right now. Your best scores are still '
+            'kept on this device.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
     return SafeArea(
       bottom: false,
       child: FutureBuilder<List<FeaturedGame>>(
@@ -774,61 +808,49 @@ class _PlayTab extends StatelessWidget {
                   color: CupertinoColors.white,
                 ),
               ),
+              const SizedBox(height: 4),
+              const Text(
+                'Three games made for Retrova, 60 seconds each.',
+                style: TextStyle(fontSize: 16, color: _dim),
+              ),
               const SizedBox(height: 18),
               for (final f in games)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: _card,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: const Color(0x1AFFFFFF),
-                      width: 0.5,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${f.title.toUpperCase()} · ${f.seconds} S',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
-                          color: Color(0xFFB896FF),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        f.challenge,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: CupertinoColors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        f.rules,
-                        style: const TextStyle(fontSize: 15, color: _dim),
-                      ),
-                      const SizedBox(height: 16),
-                      _Pill(
-                        label: 'Play Now',
-                        icon: CupertinoIcons.play_fill,
-                        filled: true,
-                        onTap: () => playNow(context),
-                      ),
-                    ],
-                  ),
-                ),
-              _CodeRow(
-                onTap: () async {
-                  final c = await askChallengeCode(context);
-                  if (c != null && context.mounted) {
-                    await playNow(context, challenge: c);
-                  }
+                _RunCard(game: f, best: store.settings.bests[f.id]?.score),
+              const SizedBox(height: 10),
+              _PlayRow(
+                symbol: 'person.3.fill',
+                fallback: CupertinoIcons.person_3_fill,
+                title: 'Party',
+                text: 'Take turns on one device, up to eight players',
+                onTap: () => openParty(context),
+              ),
+              _PlayRow(
+                symbol: 'number',
+                fallback: CupertinoIcons.number,
+                title: 'Have a Code?',
+                text: "Play a friend's challenge",
+                onTap: () => _code(context),
+              ),
+              _PlayRow(
+                symbol: 'trophy.fill',
+                fallback: CupertinoIcons.rosette,
+                title: 'Leaderboards',
+                text: 'Your best scores in Game Center',
+                onTap: () => _boards(context),
+              ),
+              ListenableBuilder(
+                listenable: store.journal,
+                builder: (context, _) {
+                  final week = store.journal.week(DateTime.now()).total;
+                  return _PlayRow(
+                    symbol: 'book.closed.fill',
+                    fallback: CupertinoIcons.book_fill,
+                    title: 'Journal',
+                    text: week == 0
+                        ? 'What you played, and for how long'
+                        : '${playTime(week)} in the last 7 days',
+                    onTap: () => openJournal(context),
+                  );
                 },
               ),
             ],
@@ -839,40 +861,148 @@ class _PlayTab extends StatelessWidget {
   }
 }
 
-class _CodeRow extends StatelessWidget {
-  const _CodeRow({required this.onTap});
+class _RunCard extends StatelessWidget {
+  const _RunCard({required this.game, this.best});
+  final FeaturedGame game;
+  final int? best;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = game;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OrbitCard(
+        radius: 24,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            SizedBox(width: 92, height: 92, child: FeaturedCover(f)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    f.challenge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: CupertinoColors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    f.rules.split('. ').first,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.25,
+                      color: _dim,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          best == null
+                              ? 'Not played yet'
+                              : 'Best ${groupDigits(best!)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: best == null
+                                ? _dim
+                                : const Color(0xFFB896FF),
+                          ),
+                        ),
+                      ),
+                      Semantics(
+                        label: f.challenge,
+                        child: _Pill(
+                          label: 'Play',
+                          icon: CupertinoIcons.play_fill,
+                          filled: true,
+                          onTap: () => playNow(context, game: f),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayRow extends StatelessWidget {
+  const _PlayRow({
+    required this.symbol,
+    required this.fallback,
+    required this.title,
+    required this.text,
+    required this.onTap,
+  });
+  final String symbol;
+  final IconData fallback;
+  final String title;
+  final String text;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Have a Code?',
+    label: '$title. $text',
     excludeSemantics: true,
     child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: _card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0x1AFFFFFF), width: 0.5),
+        constraints: const BoxConstraints(minHeight: 68),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Kit.hair, width: 0.5)),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(CupertinoIcons.number, size: 20, color: Color(0xFFB896FF)),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Have a Code?',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: CupertinoColors.white,
-                ),
+            SizedBox(
+              width: 34,
+              child: OIcon(
+                symbol,
+                fallback: fallback,
+                size: 20,
+                color: const Color(0xFFB896FF),
               ),
             ),
-            Icon(CupertinoIcons.chevron_right, size: 16, color: _dim),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: CupertinoColors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(text, style: const TextStyle(fontSize: 14, color: _dim)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Icon(CupertinoIcons.chevron_right, size: 15, color: _dim),
           ],
         ),
       ),
@@ -1032,7 +1162,7 @@ class _Pill extends StatelessWidget {
         button: true,
         label: label,
         child: SizedBox(
-          width: 20.0 + label.length * 10,
+          width: math.max(78, 20.0 + label.length * 10),
           height: 40,
           child: AdaptiveButton(
             onPressed: onTap,
@@ -1115,7 +1245,7 @@ class _EmptyLibrary extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Import game files you own, or try the\nbuilt-in 60-second challenge.',
+              'Import game files you own, or try the\nthree games made for Retrova.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: OrbitColors.textDim,

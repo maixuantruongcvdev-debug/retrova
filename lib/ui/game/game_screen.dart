@@ -14,6 +14,7 @@ import 'package:orbit_cores/orbit_cores.dart' show GamePads;
 import 'package:share_plus/share_plus.dart';
 
 import '../../challenge/challenge.dart';
+import '../../challenge/ghost.dart';
 import '../../clips/clip_exporter.dart';
 import '../../clips/replay_buffer.dart';
 import '../../debug/bench.dart';
@@ -24,10 +25,12 @@ import '../../core/core_options.dart';
 import '../../core/wfc.dart';
 import '../../core/external_input.dart';
 import '../../data/cover_maker.dart';
+import '../../data/speedrun.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
 import '../../platform/cloud_sync.dart';
 import '../../platform/external_display.dart';
+import '../../platform/game_center.dart';
 import '../../platform/photos.dart';
 import '../../skins/retro_skins.dart';
 import '../../skins/skin_view.dart';
@@ -44,6 +47,31 @@ import '../widgets/dialogs.dart';
 import 'controller_pad.dart';
 import 'screen_filter.dart';
 import 'pause_menu.dart';
+import 'speedrun.dart';
+
+/// One player's go in a party: no intro and no results of its own.
+class PartyTurn {
+  const PartyTurn({required this.seed, this.leader, this.leading});
+  final int seed;
+
+  /// Who is in front, and how their run went.
+  final String? leader;
+  final RunTrace? leading;
+}
+
+/// A timed run that is over.
+class FinishedRun {
+  const FinishedRun({
+    required this.score,
+    required this.seed,
+    required this.trace,
+    this.picture,
+  });
+  final int score;
+  final int seed;
+  final RunTrace trace;
+  final Uint8List? picture;
+}
 
 class GameScreen extends StatefulWidget {
   const GameScreen({
@@ -53,8 +81,11 @@ class GameScreen extends StatefulWidget {
     this.initialState,
     this.featured,
     this.challenge,
+    this.turn,
   });
   final Game game;
+
+  final PartyTurn? turn;
 
   final FeaturedGame? featured;
 
@@ -135,6 +166,22 @@ class GameScreenState extends State<GameScreen>
   int _runFrames = 0;
   int _score = 0;
   bool _runOver = false;
+
+  /// The number of this run, see [Challenge.seed].
+  int _seed = 0;
+  final _trace = RunTrace();
+
+  /// The run next to one's own: a friend's, the best one so far or the one
+  /// that leads the party.
+  RunTrace? _ghost;
+  String _ghostName = '';
+  int _ghostScore = 0;
+
+  /// Frame of a run in which the game is told its number.
+  static const _seedFrame = 30;
+
+  final _startedAt = DateTime.now();
+  SpeedrunRun? _speedrun;
 
   ReplayBuffer? _replay;
   final _clipKey = GlobalKey();
@@ -307,21 +354,26 @@ class GameScreenState extends State<GameScreen>
         pauseOthers: store.settings.pauseOthers,
       )
       ..startAudio();
-    if (store.settings.instantReplay) _replay = ReplayBuffer();
+    if (store.settings.instantReplay || _timed) _replay = ReplayBuffer();
+    _syncSpeed();
     if (_timed) {
-      core.pauseAudio();
-      final go = await showChallengeIntro(
-        context,
-        featured: widget.featured!,
-        target: _target,
-      );
-      if (!mounted) return;
-      if (go == null) {
-        await _leave();
-        return;
+      if (widget.turn == null) {
+        core.pauseAudio();
+        final go = await showChallengeIntro(
+          context,
+          featured: widget.featured!,
+          target: _target,
+          best: store.settings.bests[widget.featured!.id],
+        );
+        if (!mounted) return;
+        if (go == null) {
+          await _leave();
+          return;
+        }
+        _target = go.target;
+        core.startAudio();
       }
-      _target = go.target;
-      core.startAudio();
+      _newRun();
       _run();
       return;
     }
@@ -339,6 +391,113 @@ class GameScreenState extends State<GameScreen>
       showToast('Continued on Another Device');
     }
     return data;
+  }
+
+  /// Chooses the number of the next run and whose run goes next to it.
+  void _newRun() {
+    final turn = widget.turn, target = _target;
+    final best = store.settings.bests[widget.featured!.id];
+    if (turn != null) {
+      _seed = turn.seed;
+      _ghost = turn.leading;
+      _ghostName = turn.leader ?? '';
+    } else if (target != null) {
+      _seed = target.seed;
+      _ghost = target.ghost;
+      _ghostName = target.from ?? 'Friend';
+    } else {
+      _seed = 1 + math.Random().nextInt(255);
+      _ghost = best?.trace;
+      _ghostName = 'Best';
+    }
+    _trace.clear();
+    _runFrames = 0;
+    _score = 0;
+    _ghostScore = 0;
+    _runOver = false;
+  }
+
+  /// A timed run is the same for everyone, so it never goes slower.
+  double get _speed => _timed || _online || _fastForward || _linkSeen == 2
+      ? 1
+      : store.settings.gameSpeed;
+
+  void _syncSpeed() => _core?.audioSpeed = _speed;
+
+  static const _directions = {
+    PadButton.up,
+    PadButton.down,
+    PadButton.left,
+    PadButton.right,
+  };
+  Set<PadButton> _fingers = const {};
+
+  /// Buttons that stay down until the next tap.
+  Set<PadButton> _stuck = const {};
+  bool _letGo = false;
+
+  void _onButtons(Set<PadButton> now) {
+    if (_holdMode) setState(() => _holdPick.addAll(now));
+    final before = _fingers;
+    _fingers = {...now};
+    final s = store.settings;
+    if (!s.tapHoldPad && !s.tapHoldButtons) {
+      _live = now;
+      return;
+    }
+    final stuck = {..._stuck};
+    if (s.tapHoldPad) {
+      final ways = now.intersection(_directions);
+      final were = before.intersection(_directions);
+      final last = stuck.intersection(_directions);
+      if (were.isEmpty && ways.isNotEmpty) {
+        // The same way again lets go.
+        _letGo = ways.length == last.length && last.containsAll(ways);
+      }
+      if (ways.isNotEmpty) {
+        stuck.removeAll(_directions);
+        if (!_letGo) stuck.addAll(ways);
+      }
+    }
+    if (s.tapHoldButtons) {
+      for (final b in now.difference(before).difference(_directions)) {
+        if (b == PadButton.start || b == PadButton.select) continue;
+        if (!stuck.remove(b)) stuck.add(b);
+      }
+    }
+    bool sticks(PadButton b) => _directions.contains(b)
+        ? s.tapHoldPad
+        : s.tapHoldButtons && b != PadButton.start && b != PadButton.select;
+    _live = {
+      for (final b in now)
+        if (!sticks(b)) b,
+      ...stuck,
+    };
+    if (stuck.length != _stuck.length || !stuck.containsAll(_stuck)) {
+      setState(() => _stuck = stuck);
+      _latchedNow = null;
+    }
+  }
+
+  Set<PadButton>? _latchedNow;
+
+  /// What the pad shows as pressed without a finger on it. The same object
+  /// until it changes, as the pad starts to move when it gets another.
+  Set<PadButton> get _latched =>
+      _latchedNow ??= _stuck.isEmpty ? _held : {..._held, ..._stuck};
+
+  int _turboFrames = 0;
+
+  /// Takes the buttons that fire by themselves out every few frames.
+  Set<PadButton> _fire(Set<PadButton> pressed, int frames) {
+    final turbo = store.settings.turbo;
+    if (_timed || turbo.isEmpty) return pressed;
+    _turboFrames += frames;
+    if ((_turboFrames ~/ 3).isEven) return pressed;
+    return {
+      for (final b in pressed)
+        if (!turbo.contains(b.name)) b,
+    };
   }
 
   bool _foldSleep = false;
@@ -373,7 +532,10 @@ class GameScreenState extends State<GameScreen>
     if (benchSeconds > 0) Bench.elapsed(dt);
     if (_paused) return;
     _played += dt.clamp(0, 0.1);
-    _frameDebt = (_frameDebt + dt.clamp(0, 0.1) * core.fps).clamp(0, 4);
+    _frameDebt = (_frameDebt + dt.clamp(0, 0.1) * core.fps * _speed).clamp(
+      0,
+      4,
+    );
     var due = _frameDebt.floor();
     if (due == 0) return;
     // Two frames of a heavy game miss the next refresh, so two are due again
@@ -384,12 +546,12 @@ class GameScreenState extends State<GameScreen>
     _frameDebt -= due;
     var frames = due * (_fastForward && !_timed ? _ffSpeed.round() : 1);
     _pollExternal();
-    final pressed = {
+    final pressed = _fire({
       ..._live,
       ..._held,
       ..._external.buttons,
       if (benchSeconds > 0) ...Bench.input,
-    };
+    }, frames);
     core.setPressed(pressed);
     final bench = benchSeconds > 0 ? (Stopwatch()..start()) : null;
     if (_timed) {
@@ -408,9 +570,11 @@ class GameScreenState extends State<GameScreen>
           );
     final clock = Stopwatch()..start();
     for (var i = 0; i < frames; i++) {
+      if (_timed && _runFrames + i == _seedFrame) _seedRun();
       if (replay != null) replay.record(core, input!);
       core.runFrame();
     }
+    _speedrun?.tick(frames);
     if (frames > 0) {
       final cost = clock.elapsedMicroseconds / 1000 / frames;
       _frameCost += (cost - _frameCost) * 0.1;
@@ -426,13 +590,31 @@ class GameScreenState extends State<GameScreen>
 
   int get _runLength => (widget.featured!.seconds * core.fps).round();
 
+  void _seedRun() {
+    final at = widget.featured!.seedAt;
+    if (at == null || _seed == 0) return;
+    core.systemRam[at] = _seed;
+    // A replay cannot repeat this write, so it starts after it.
+    _replay?.clear();
+  }
+
   void _scoreRun(int frames) {
     _runFrames += frames;
-    final score = widget.featured!.score.read(core.systemRam);
+    // Memory holds anything until the game has cleared it.
+    final score = _runFrames <= _seedFrame
+        ? 0
+        : widget.featured!.score.read(core.systemRam);
+    _trace.add(_runFrames, score);
+    final ghost = _ghost?.at(_runFrames) ?? 0;
     final left = (_runLength - _runFrames + core.fps - 1) ~/ core.fps;
     final before =
         (_runLength - _runFrames + frames + core.fps - 1) ~/ core.fps;
-    if (score != _score || left != before) setState(() => _score = score);
+    if (score != _score || left != before || ghost != _ghostScore) {
+      setState(() {
+        _score = score;
+        _ghostScore = ghost;
+      });
+    }
     if (_runFrames >= _runLength && !_runOver) {
       _runOver = true;
       unawaited(_finishRun());
@@ -445,12 +627,43 @@ class GameScreenState extends State<GameScreen>
     final featured = widget.featured!;
     final picture = await _thumbnail();
     if (!mounted) return;
+    final run = FinishedRun(
+      score: _score,
+      seed: _seed,
+      trace: _trace.copy(),
+      picture: picture,
+    );
+    if (widget.turn != null) {
+      await _leave(run);
+      return;
+    }
+    final settings = store.settings;
+    final before = settings.bests[featured.id];
+    if (_score > (before?.score ?? 0)) {
+      settings.bests[featured.id] = BestRun(
+        score: _score,
+        seed: _seed,
+        trace: run.trace,
+      );
+      await store.save();
+      if (!mounted) return;
+    }
+    unawaited(
+      GameCenter.instance.ran(
+        store,
+        featured,
+        _score,
+        won: _target != null && _score > _target!.score,
+      ),
+    );
     final again = await showChallengeResults(
       context,
       featured: featured,
-      score: _score,
+      run: run,
       target: _target,
-      picture: picture,
+      ghost: _ghost,
+      ghostName: _ghostName,
+      best: before?.score,
       clip: _replay == null ? null : _saveClip,
     );
     if (!mounted) return;
@@ -458,9 +671,7 @@ class GameScreenState extends State<GameScreen>
       core.reset();
       _replay?.clear();
       setState(() {
-        _runFrames = 0;
-        _score = 0;
-        _runOver = false;
+        _newRun();
         _paused = false;
       });
       core.startAudio();
@@ -477,6 +688,7 @@ class GameScreenState extends State<GameScreen>
     if (state == 2) showToast('Linked', confirmation: true);
     if (state == 3) showToast('Link Cable Disconnected');
     _linkSeen = state;
+    _syncSpeed();
   }
 
   Future<void> _linkMenu() async {
@@ -578,7 +790,8 @@ class GameScreenState extends State<GameScreen>
       showToast('Play a little longer first');
       return;
     }
-    _clipping = true;
+    // The clock belongs to the run that is over, not to the clip.
+    setState(() => _clipping = true);
     final progress = ValueNotifier<double>(0);
     final route = showProgressOverlay(context, 'Saving Clip', progress);
     final path =
@@ -595,7 +808,10 @@ class GameScreenState extends State<GameScreen>
       );
     } finally {
       _clipping = false;
-      if (mounted) Navigator.of(context).removeRoute(route);
+      if (mounted) {
+        setState(() {});
+        Navigator.of(context).removeRoute(route);
+      }
       progress.dispose();
     }
     if (!mounted) return;
@@ -612,6 +828,8 @@ class GameScreenState extends State<GameScreen>
               game: widget.featured!.index,
               score: _score,
               seconds: widget.featured!.seconds,
+              seed: _seed,
+              ghost: _trace.copy(),
               from: store.settings.playerName.isEmpty
                   ? null
                   : store.settings.playerName,
@@ -665,6 +883,7 @@ class GameScreenState extends State<GameScreen>
     if (online) {
       _fastForward = false;
     }
+    _syncSpeed();
     showToast(online ? 'Online Play Started' : 'Online Play Ended');
   }
 
@@ -694,8 +913,19 @@ class GameScreenState extends State<GameScreen>
     _openPauseMenu();
   }
 
+  Future<void> _note() async {
+    if (!store.settings.journal || benchSeconds > 0) return;
+    await store.journal.add(
+      widget.game,
+      start: _startedAt,
+      played: Duration(seconds: _played.round()),
+      png: await _thumbnail(),
+    );
+  }
+
   void _onHide() {
     if (_core == null) return;
+    unawaited(_note());
     if (_online) {
       _keepPlayingInBackground();
       return;
@@ -824,6 +1054,7 @@ class GameScreenState extends State<GameScreen>
       children: [
         Positioned.fill(
           child: SafeArea(
+            minimum: EdgeInsets.only(top: landscape ? _barRoom : 0),
             child: Center(
               child: Transform.translate(
                 offset: offset,
@@ -894,6 +1125,7 @@ class GameScreenState extends State<GameScreen>
       case 'fastForward':
         if (down && _blockedOnline()) return;
         setState(() => _fastForward = down);
+        _syncSpeed();
       case 'toggleFastForward' when down:
         toggleFastForward();
       case 'quickSave' when down:
@@ -902,6 +1134,8 @@ class GameScreenState extends State<GameScreen>
         quickLoad();
       case 'screenshot' when down:
         takeScreenshot();
+      case 'split' when down:
+        _split();
       case 'microphone' || 'blow':
         _core?.micBlow = down;
     }
@@ -1006,6 +1240,7 @@ class GameScreenState extends State<GameScreen>
 
   Future<bool> loadState(SaveState s) async {
     _replay?.clear();
+    _speedrun?.practice ??= 'A state was loaded';
     await saveState(StateKind.auto);
     try {
       core.loadState(await store.stateFile(s).readAsBytes());
@@ -1044,6 +1279,7 @@ class GameScreenState extends State<GameScreen>
   void toggleFastForward() {
     if (_blockedOnline()) return;
     setState(() => _fastForward = !_fastForward);
+    _syncSpeed();
     showToast(
       _fastForward
           ? 'Fast Forward ${_ffSpeed.toStringAsFixed(0)}×'
@@ -1084,12 +1320,14 @@ class GameScreenState extends State<GameScreen>
     if (benchSeconds == 0) unawaited(CloudSync.instance.syncIfEnabled(store));
   }
 
-  Future<void> _leave() async {
+  Future<void> _leave([FinishedRun? run]) async {
+    if (_core != null) await _note();
+    if (!mounted) return;
     final windows = OrbitWindows.instance;
     if (windows.isGameWindow && !Navigator.of(context).canPop()) {
       await windows.close();
     } else {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(run);
     }
   }
 
@@ -1128,6 +1366,7 @@ class GameScreenState extends State<GameScreen>
       challenge: _timed,
       clips: _replay != null,
       link: core.supportsLink && !_timed ? core.linkState : null,
+      speedrun: _speedrun != null,
       menuInsets: _menuInsets(),
     );
     if (!mounted) return;
@@ -1200,8 +1439,18 @@ class GameScreenState extends State<GameScreen>
       case PauseAction.fastForwardSpeed:
         _fastForward = true;
         showToast('Fast Forward ${_ffSpeed.toStringAsFixed(0)}×');
+      case PauseAction.gameSpeed:
+        _fastForward = false;
+        final speed = store.settings.gameSpeed;
+        if (speed < 1) _speedrun?.practice ??= 'Played in slow motion';
+        showToast(speed == 1 ? 'Normal Speed' : 'Slow Motion $speed×');
+      case PauseAction.speedrun when _blockedOnline():
+        break;
+      case PauseAction.speedrun:
+        await _speedrunMenu();
       case PauseAction.holdButtons:
         if (_held.isNotEmpty) {
+          _latchedNow = null;
           setState(() => _held = {});
           showToast('Released held buttons');
         } else {
@@ -1227,7 +1476,43 @@ class GameScreenState extends State<GameScreen>
     }
     if (!mounted) return;
     setState(() => _paused = false);
+    _syncSpeed();
     if (!online) core.startAudio();
+  }
+
+  Future<void> _speedrunMenu() async {
+    final go = await showSpeedrun(context, widget.game, run: _speedrun);
+    if (!mounted || go == null) return;
+    if (go == SpeedrunChoice.stop) {
+      setState(() => _speedrun = null);
+      return;
+    }
+    final plan = store.settings.speedruns[widget.game.id]!;
+    plan.attempts++;
+    await store.save();
+    if (!mounted) return;
+    if (go == SpeedrunChoice.reset) {
+      core.reset();
+      _replay?.clear();
+    }
+    final cheats = store.cheatsFor(widget.game.id).any((c) => c.enabled);
+    setState(() {
+      _speedrun = SpeedrunRun(plan, core.fps)
+        ..practice = cheats
+            ? 'Cheats are on'
+            : store.settings.gameSpeed < 1
+            ? 'Played in slow motion'
+            : null;
+    });
+  }
+
+  void _split() {
+    final run = _speedrun;
+    if (run == null || run.done) return;
+    run.split();
+    HapticFeedback.mediumImpact();
+    setState(() {});
+    unawaited(store.save());
   }
 
   void _onMenuDown() {
@@ -1236,6 +1521,7 @@ class GameScreenState extends State<GameScreen>
     if (_holdMode) {
       setState(() {
         _held = {..._holdPick};
+        _latchedNow = null;
         _holdPick.clear();
         _holdMode = false;
       });
@@ -1296,6 +1582,7 @@ class GameScreenState extends State<GameScreen>
   @override
   Widget build(BuildContext context) {
     final settings = StoreScope.of(context).settings;
+    ScreenFilters.help = settings.colorHelp;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -1343,12 +1630,7 @@ class GameScreenState extends State<GameScreen>
                               filter: _filterName(settings),
                               debug: settings.skinDebugging,
                               reverseScreens: settings.reverseScreens,
-                              onChanged: (s) {
-                                if (_holdMode) {
-                                  setState(() => _holdPick.addAll(s));
-                                }
-                                _live = s;
-                              },
+                              onChanged: _onButtons,
                               onMenuDown: _onMenuDown,
                               onMenuUp: _onMenuUp,
                               onStick: (x, y) => _setStick(x, y),
@@ -1429,12 +1711,12 @@ class GameScreenState extends State<GameScreen>
                     haptics: settings.buttonHaptics,
                     stickHaptics: settings.stickHaptics,
                     theme: skinIdFor(settings, widget.game),
-                    latched: _holdMode ? _holdPick : _held,
+                    latched: _holdMode ? _holdPick : _latched,
                     highlightLatched: true,
-                    onChanged: (s) {
-                      if (_holdMode) setState(() => _holdPick.addAll(s));
-                      _live = s;
-                    },
+                    oneHand: landscape || bigTop || fold
+                        ? OneHand.off
+                        : settings.oneHand,
+                    onChanged: _onButtons,
                     onMenuDown: _onMenuDown,
                     onMenuUp: _onMenuUp,
                     onStick: (x, y) => _setStick(x, y),
@@ -1535,7 +1817,7 @@ class GameScreenState extends State<GameScreen>
                               ? Offset.zero & MediaQuery.sizeOf(context)
                               : Rect.fromLTRB(
                                   _landscapeArea(context).left,
-                                  0,
+                                  _barRoom,
                                   _landscapeArea(context).right,
                                   MediaQuery.sizeOf(context).height,
                                 ),
@@ -1547,7 +1829,7 @@ class GameScreenState extends State<GameScreen>
                         Positioned(
                           left: MediaQuery.paddingOf(context).left,
                           right: MediaQuery.paddingOf(context).right,
-                          top: MediaQuery.paddingOf(context).top,
+                          top: MediaQuery.paddingOf(context).top + _barRoom,
                           bottom: padHeight,
                           child: Align(
                             alignment: Alignment.topCenter,
@@ -1612,7 +1894,7 @@ class GameScreenState extends State<GameScreen>
         ? _landscapeArea(context)
         : Rect.fromLTRB(
             pad.left + si.left,
-            pad.top + si.top,
+            pad.top + math.max(si.top, _barRoom),
             size.width - pad.right - si.right,
             size.height - padHeight - si.bottom,
           );
@@ -1629,6 +1911,10 @@ class GameScreenState extends State<GameScreen>
     );
   }
 
+  /// Room kept free above the picture for the clock of a run, so that it never
+  /// covers the score the game itself shows there.
+  double get _barRoom => _timed || _speedrun != null ? 42 : 0;
+
   Rect _landscapeArea(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
@@ -1637,14 +1923,14 @@ class GameScreenState extends State<GameScreen>
     if (side == null) {
       return Rect.fromLTRB(
         pad.left,
-        22,
+        math.max(22, pad.top + _barRoom),
         size.width - pad.right,
         size.height - 22,
       );
     }
     return Rect.fromLTRB(
       pad.left + side,
-      22,
+      math.max(22, pad.top + _barRoom),
       size.width - pad.right - side,
       size.height - 22,
     );
@@ -1731,8 +2017,8 @@ class GameScreenState extends State<GameScreen>
         Positioned(
           left: insets.left,
           right: insets.right,
-          top: top,
-          height: fold - top,
+          top: top + _barRoom,
+          height: fold - top - _barRoom,
           child: Center(
             child: ds
                 ? dsScreen(lower: reversed)
@@ -1770,12 +2056,25 @@ class GameScreenState extends State<GameScreen>
     final top = MediaQuery.paddingOf(context).top + 8;
     final banner = _banner;
     return [
-      if (_timed && _core != null)
+      if (_timed && _core != null && !_clipping)
         Positioned(
-          top: top,
+          top: top - 6,
           left: 0,
           right: 0,
           child: IgnorePointer(child: Center(child: _RunBar(this))),
+        ),
+      if (_speedrun != null && _core != null && !_clipping)
+        Positioned(
+          top: top - 6,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: SpeedrunBar(
+              run: _speedrun!,
+              frame: _frameNote,
+              onSplit: _split,
+            ),
+          ),
         ),
       Positioned(
         left: 16,
@@ -1843,6 +2142,7 @@ class GameScreenState extends State<GameScreen>
               ? null
               : Glass(
                   key: const ValueKey('ff'),
+                  blur: false,
                   radius: 14,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -2142,7 +2442,11 @@ class _RunBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fps = state.core.fps;
-    final left = ((state._runLength - state._runFrames) / fps).ceil();
+    // The length in frames is rounded and may be a little over.
+    final left = math.min(
+      ((state._runLength - state._runFrames) / fps).ceil(),
+      state.widget.featured!.seconds,
+    );
     final clock = '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}';
     const style = TextStyle(
       fontSize: 17,
@@ -2151,9 +2455,21 @@ class _RunBar extends StatelessWidget {
       fontFeatures: [ui.FontFeature.tabularFigures()],
       decoration: TextDecoration.none,
     );
+    Widget line() => Container(
+      width: 1,
+      height: 16,
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      color: const Color(0x40FFFFFF),
+    );
+    final ghost = state._ghost;
+    final name = state._ghostName;
     return Semantics(
-      label: '$left seconds left, score ${state._score}',
+      label:
+          '$left seconds left, score ${state._score}'
+          '${ghost == null ? '' : ', $name ${state._ghostScore}'}',
+      excludeSemantics: true,
       child: Glass(
+        blur: false,
         radius: 18,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
@@ -2162,16 +2478,31 @@ class _RunBar extends StatelessWidget {
             Text(
               clock,
               style: style.copyWith(
-                color: left <= 10 ? OrbitColors.glow : OrbitColors.text,
+                color: left <= 10 ? const Color(0xFFFFC83D) : OrbitColors.text,
               ),
             ),
-            Container(
-              width: 1,
-              height: 16,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              color: const Color(0x40FFFFFF),
-            ),
+            line(),
             Text(groupDigits(state._score), style: style),
+            if (ghost != null) ...[
+              line(),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style.copyWith(
+                    fontSize: 14,
+                    color: OrbitColors.textDim,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                groupDigits(state._ghostScore),
+                style: style.copyWith(color: OrbitColors.ghost),
+              ),
+            ],
           ],
         ),
       ),

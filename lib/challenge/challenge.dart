@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../models/models.dart';
+import 'ghost.dart';
 
 class ScoreSpec {
   const ScoreSpec({required this.offset, this.bytes = 2, this.format = 'bcd'});
@@ -40,6 +41,7 @@ class FeaturedGame {
     required this.rules,
     required this.author,
     required this.score,
+    this.seedAt,
   });
 
   final int index;
@@ -53,6 +55,9 @@ class FeaturedGame {
   final String rules;
   final String author;
   final ScoreSpec score;
+
+  /// Where in memory the game reads the number of the run from.
+  final int? seedAt;
 
   String get gameId => 'featured-$id';
 
@@ -81,6 +86,7 @@ class FeaturedGame {
         rules: j['rules'] as String? ?? '',
         author: j['author'] as String? ?? '',
         score: ScoreSpec.fromJson(j['score'] as Map<String, dynamic>),
+        seedAt: j['seed'] as int?,
       );
 
   Future<Uint8List> romBytes() async =>
@@ -92,20 +98,29 @@ class Challenge {
     required this.game,
     required this.score,
     required this.seconds,
+    this.seed = 0,
     this.from,
+    this.ghost,
   });
 
   final int game;
   final int score;
   final int seconds;
 
+  /// The number of the run, 0 to 255. The same one brings the same lights,
+  /// comets or steps in the same order.
+  final int seed;
+
   final String? from;
+
+  /// How the score went. Only in links, a code is too short for it.
+  final RunTrace? ghost;
 
   static const _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
   String get code {
-    final s = score.clamp(0, 0xFFFFFF);
-    final bytes = [game & 0xFF, s >> 16, (s >> 8) & 0xFF, s & 0xFF, seconds];
+    final s = score.clamp(0, 0xFFFF);
+    final bytes = [game & 0xFF, seed & 0xFF, s >> 8, s & 0xFF, seconds];
     bytes.add(_crc8(bytes));
     var bits = BigInt.zero;
     for (final b in bytes) {
@@ -119,7 +134,7 @@ class Challenge {
     return '${c.substring(0, 5)}-${c.substring(5)}';
   }
 
-  static Challenge? fromCode(String text, {String? from}) {
+  static Challenge? fromCode(String text, {String? from, String? ghost}) {
     final clean = text
         .toUpperCase()
         .replaceAll(RegExp(r'[\s-]'), '')
@@ -139,11 +154,14 @@ class Challenge {
     if (_crc8(bytes.sublist(0, 5)) != bytes[5]) return null;
     final seconds = bytes[4];
     if (seconds == 0) return null;
+    final score = (bytes[2] << 8) | bytes[3];
     return Challenge(
       game: bytes[0],
-      score: (bytes[1] << 16) | (bytes[2] << 8) | bytes[3],
+      seed: bytes[1],
+      score: score,
       seconds: seconds,
       from: from,
+      ghost: RunTrace.decode(ghost, score: score, frames: seconds * 61),
     );
   }
 
@@ -151,7 +169,13 @@ class Challenge {
     scheme: 'retrova',
     host: 'challenge',
     path: '/${code.replaceAll('-', '')}',
-    queryParameters: from == null || from!.isEmpty ? null : {'n': from},
+    queryParameters: switch ({
+      if (from != null && from!.isNotEmpty) 'n': from,
+      if (ghost != null && !ghost!.isEmpty) 'g': ghost!.encode(),
+    }) {
+      final q when q.isEmpty => null,
+      final q => q,
+    },
   );
 
   static Challenge? fromLink(Uri uri) {
@@ -166,6 +190,7 @@ class Challenge {
       from: name == null || name.isEmpty
           ? null
           : name.substring(0, name.length.clamp(0, 24)),
+      ghost: uri.queryParameters['g'],
     );
   }
 

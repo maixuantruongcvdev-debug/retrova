@@ -68,15 +68,15 @@ final _topics = <_Topic>[
         'send them with AirDrop, then add them here.',
     shots: [
       _Shot(_g('library'), [
-        _Spot(.78, .095, 'Add', 'Pick game files from Files or iCloud Drive.'),
+        _Spot(.636, .105, 'Add', 'Pick game files from Files or iCloud Drive.'),
         _Spot(
-          .88,
-          .18,
+          .875,
+          .197,
           'Up Next',
           'The game you played last. Tap ▶ to carry on where you stopped.',
         ),
-        _Spot(.17, .44, 'Your games', 'Tap a cover to play.'),
-        _Spot(.8, .95, 'Search', 'Find a game by name or console.'),
+        _Spot(.18, .475, 'Your games', 'Tap a cover to play.'),
+        _Spot(.83, .93, 'Search', 'Find a game by name or console.'),
       ]),
     ],
     tips: [
@@ -141,19 +141,21 @@ final _topics = <_Topic>[
         'one tap away. Tap anywhere outside the panels to go back.',
     shots: [
       _Shot(_g('pause'), [
-        _Spot(.26, .62, 'Resume', 'Back to the game.'),
-        _Spot(.14, .62, 'Last save', 'Jump back to your latest save.'),
-        _Spot(.4, .62, 'Fast forward', 'Speed through slow parts.'),
-        _Spot(.62, .52, 'Save', 'Save the game exactly here.'),
-        _Spot(.81, .52, 'Photo', 'Screenshot to your Photos.'),
-        _Spot(.62, .605, 'Cheats', 'Turn on cheat codes.'),
-        _Spot(.81, .605, 'Hold', 'Keep buttons pressed for you.'),
-        _Spot(.27, .71, 'All States', 'Every save of this game.'),
-        _Spot(.7, .71, 'Speed', 'How fast Fast Forward goes.'),
-        _Spot(.81, .44, 'Library', 'Leave the game. It saves first.'),
-        _Spot(.19, .875, 'Recent saves', 'Tap one to load it.'),
+        _Spot(.27, .736, 'Resume', 'Back to the game.'),
+        _Spot(.14, .736, 'Last save', 'Jump back to your latest save.'),
+        _Spot(.41, .736, 'Fast forward', 'Speed through slow parts.'),
+        _Spot(.63, .63, 'Save', 'Save the game exactly here.'),
+        _Spot(.82, .63, 'Photo', 'Screenshot to your Photos.'),
+        _Spot(.63, .718, 'Cheats', 'Turn on cheat codes.'),
+        _Spot(.82, .718, 'Hold', 'Keep buttons pressed for you.'),
+        _Spot(.27, .83, 'All States', 'Every save of this game.'),
+        _Spot(.73, .83, 'Speed', 'How fast Fast Forward goes.'),
+        _Spot(.27, .91, 'Slow Motion', 'More time to react.'),
+        _Spot(.73, .91, 'Speedrun', 'Put a clock on your run.'),
+        _Spot(.81, .55, 'Library', 'Leave the game. It saves first.'),
       ]),
     ],
+    tips: ['Your latest saves show up below the keys. Tap one to load it.'],
   ),
   _Topic(
     title: 'Save & Load',
@@ -191,12 +193,18 @@ final _topics = <_Topic>[
   _Topic(
     title: 'Skins',
     blurb: 'Make the controller yours',
-    cover: _g('skins'),
+    cover: _g('skins_tab'),
     intro:
         'Open the Skins tab. Tap a skin and it is on: your next game plays '
         'with it. Touch and hold a skin for a big preview and a link to '
         'share.',
     shots: [
+      _Shot(_g('skins_tab'), [
+        _Spot(.5, .132, 'System', 'Skins for one kind of game.'),
+        _Spot(.88, .235, 'In Use', 'The skin your games use now.'),
+        _Spot(.24, .5, 'Skins', 'Tap one to use it.'),
+        _Spot(.9, .065, 'Add', 'Import a skin from Files or a link.'),
+      ]),
       _Shot(_g('skins'), [
         _Spot(.49, .68, 'Preview', 'How the controller looks in a game.'),
         _Spot(.49, .92, 'Use This Skin', 'Put it on.'),
@@ -248,25 +256,144 @@ final _topics = <_Topic>[
     ],
   ),
   _Topic(
-    title: 'Play Now',
-    blurb: 'A 60-second challenge every day',
-    cover: _g('play_now'),
+    title: '60-Second Games',
+    blurb: 'Three games made for Retrova',
+    cover: _g('play_tab'),
     intro:
-        'Up Next shows today\'s challenge: one minute to score as high as you '
-        'can. Your best runs are kept, and you can save the last 15 seconds '
-        'as a clip.',
+        'The Play tab has three games that come with Retrova: Signal, Comet '
+        'and Echo. You have one minute to score as high as you can.',
     shots: [
-      _Shot(_g('play_now'), [
-        _Spot(.48, .09, 'Time and score', 'Watch the clock.'),
-        _Spot(.48, .29, 'The challenge', 'Play!'),
+      _Shot(_g('play_tab'), [
+        _Spot(.8, .272, 'Play', 'Start a run.'),
+        _Spot(.4, .272, 'Best', 'Your best score so far.'),
+        _Spot(.2, .757, 'Have a Code?', 'Type the code of a friend.'),
+        _Spot(
+          .2,
+          .835,
+          'Leaderboards',
+          'Compare scores in Game Center, if you use it.',
+        ),
       ]),
+    ],
+    tips: ['After a run, Last 15 Seconds saves the end of it as a clip.'],
+  ),
+  _Topic(
+    title: 'Race a Friend',
+    blurb: 'Their run next to yours',
+    cover: _g('race'),
+    intro:
+        'After a run, tap Challenge a Friend and send the link. Your friend '
+        'gets exactly the same run, and your score counts along on their '
+        'screen, second by second. No account needed.',
+    shots: [
+      _Shot(_g('race'), [
+        _Spot(.32, .064, 'Time', 'One minute.'),
+        _Spot(.478, .064, 'You', 'Your score.'),
+        _Spot(.66, .064, 'Your friend', 'What they had at this very moment.'),
+      ]),
+    ],
+    tips: [
+      'Without a link you race against your own best run.',
+      'A code is shorter than a link. It has the same run and the final '
+          'score, but not the score along the way.',
+    ],
+  ),
+  _Topic(
+    title: 'Party',
+    blurb: 'One device, 2 to 8 players',
+    cover: _g('party'),
+    intro:
+        'Pick a game, add everyone and pass the device around. All players '
+        'get the same run, so the best score wins.',
+    shots: [
+      _Shot(_g('party'), [
+        _Spot(.18, .32, 'Game', 'One of the three 60-second games.'),
+        _Spot(.3, .52, 'Players', 'Tap a name to change it.'),
+        _Spot(.3, .715, 'Add Player', 'Up to eight.'),
+        _Spot(.5, .79, 'Start', 'The first player goes.'),
+      ]),
+    ],
+  ),
+  _Topic(
+    title: 'Play Assist',
+    blurb: 'Make any game easier to play',
+    cover: _g('assist'),
+    intro:
+        'Settings › Play Assist changes how every game plays: slower, with '
+        'one hand, with fewer presses or with other colors.',
+    shots: [
+      _Shot(_g('assist'), [
+        _Spot(.5, .35, 'Game Speed', 'Slow games down, sound included.'),
+        _Spot(.5, .675, 'One Hand', 'All buttons on one side.'),
+        _Spot(.5, .94, 'Tap to Hold', 'One tap keeps a button pressed.'),
+      ]),
+    ],
+    tips: [
+      'Further down: buttons that fire on their own, and colors that are '
+          'easier to tell apart.',
+      'Slow Motion is also in the pause menu.',
+    ],
+  ),
+  _Topic(
+    title: 'Speedrun Timer',
+    blurb: 'Time your run, part by part',
+    cover: _g('speedrun'),
+    intro:
+        'Open the pause menu and tap Speedrun. The clock counts game time, so '
+        'pausing costs nothing.',
+    shots: [
+      _Shot(_g('speedrun'), [
+        _Spot(.395, .064, 'Clock', 'How long this run has taken.'),
+        _Spot(.56, .064, 'Difference', 'Ahead of your best run, or behind.'),
+        _Spot(.673, .064, 'Split', 'Tap at the end of each part.'),
+      ]),
+    ],
+    tips: [
+      'Add splits to compare every part with your best run.',
+      'With cheats, slow motion or a loaded state, the run is practice only.',
+    ],
+  ),
+  _Topic(
+    title: 'Journal',
+    blurb: 'Your play time, day by day',
+    cover: _g('journal'),
+    intro:
+        'Retrova keeps a diary of your games. It stays on this device, and '
+        'you can turn it off or clear it at the bottom of the page.',
+    shots: [
+      _Shot(_g('journal'), [
+        _Spot(.5, .29, 'Your week', 'Play time for each day.'),
+        _Spot(.8, .45, 'Share My Week', 'A picture to send to friends.'),
+        _Spot(
+          .3,
+          .58,
+          'Every time you played',
+          'Tap one to play it again or remove it.',
+        ),
+      ]),
+    ],
+  ),
+  _Topic(
+    title: 'Widget & Siri',
+    blurb: 'One tap to your game',
+    cover: _g('widget'),
+    intro:
+        'Touch and hold the Home Screen, tap Edit › Add Widget and look for '
+        'Retrova. The widget shows your last game and your best scores. Tap it '
+        'to carry on.',
+    shots: [_Shot(_g('widget'), [], caption: 'Medium and small')],
+    tips: [
+      'Say "Continue my game in Retrova" or "Play Comet in Retrova" to Siri.',
+      'Both are also in the Shortcuts app.',
+      'There is a widget for the Lock Screen too.',
     ],
   ),
   _Topic(
     title: 'iPad, iPhone Duo & TV',
     blurb: 'Bigger screens, more ways to play',
     cover: _g('ipad'),
-    intro: 'Retrova lays itself out for every screen and every way you hold it.',
+    intro:
+        'Retrova lays itself out for every screen and every way you hold it.',
     shots: [
       _Shot(_g('ipad'), [
         _Spot(.18, .25, 'Settings', 'The list on the left…'),
@@ -300,6 +427,10 @@ final _topics = <_Topic>[
         'Settings app. Retrova finds it on its own and hides the on-screen '
         'buttons. Up to four players: choose who is who in Settings › '
         'Controllers.',
+    tips: [
+      'With a real controller the game fills the screen. Touch and hold the '
+          'picture to move it, double-tap it to put it back.',
+    ],
     keys: true,
   ),
 ];

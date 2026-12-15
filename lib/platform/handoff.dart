@@ -44,8 +44,7 @@ class Handoff {
       if (pending != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _continue(pending));
       }
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
   Future<void> advertise(Game game, Uint8List rom) async {
@@ -54,15 +53,13 @@ class Handoff {
         'key': keyFor(game.system, rom),
         'name': game.name,
       });
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
   Future<void> stop() async {
     try {
       await _channel.invokeMethod('stop');
-    } on MissingPluginException catch (_) {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
   Future<Game?> _find(String key) async {

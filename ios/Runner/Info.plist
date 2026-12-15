@@ -109,7 +109,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.mxt.retroGameEmulator.skin.manic</string>
+				<string>com.mxt.retroGameEmulator.skin</string>
 			</array>
 		</dict>
 		<dict>
@@ -361,9 +361,9 @@
 				<string>public.zip-archive</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Manic Controller Skin</string>
+			<string>Controller Skin</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.mxt.retroGameEmulator.skin.manic</string>
+			<string>com.mxt.retroGameEmulator.skin</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

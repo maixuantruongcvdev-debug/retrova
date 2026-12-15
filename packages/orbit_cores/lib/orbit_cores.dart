@@ -234,6 +234,9 @@ class RetroCore {
   set muted(bool value) => _api.audioSetMuted(value);
   set volume(double value) => _api.audioSetVolume(value);
 
+  /// How fast the sound plays, 0.5 to 1. The pitch stays the same.
+  set speed(double value) => _api.audioSetSpeed(value);
+
   set microphone(bool value) => _api.setMicrophone(value);
 
   set micBlow(bool value) => _api.micBlow(value);

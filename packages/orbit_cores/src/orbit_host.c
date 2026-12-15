@@ -61,6 +61,8 @@ static atomic_uint g_read = 0;
 static atomic_uint g_write = 0;
 static atomic_bool g_muted = false;
 static atomic_bool g_audio_enabled = true;
+static double g_speed = 1;
+static bool g_playing = false;
 
 #define MIC_RING 8192
 static int16_t g_mic_ring[MIC_RING];
@@ -122,6 +124,13 @@ static void audio_open(double rate) {
   if (AudioQueueNewOutput(&f, aq_callback, NULL, NULL, NULL, 0, &g_queue) != noErr) {
     g_queue = NULL;
     return;
+  }
+  if (g_speed != 1) {
+    // Slower without sounding lower. Has to be set before the queue starts.
+    UInt32 on = 1, how = kAudioQueueTimePitchAlgorithm_Spectral;
+    AudioQueueSetProperty(g_queue, kAudioQueueProperty_EnableTimePitch, &on, sizeof(on));
+    AudioQueueSetProperty(g_queue, kAudioQueueProperty_TimePitchAlgorithm, &how, sizeof(how));
+    AudioQueueSetParameter(g_queue, kAudioQueueParam_PlayRate, (float)g_speed);
   }
   for (int i = 0; i < AQ_BUFFERS; i++) {
     AudioQueueBufferRef b;
@@ -615,6 +624,7 @@ void orbit_unload(void) {
   // The N64 core can only be stopped once it has started.
   if (g_loaded && g_hw_on && !g_ran) orbit_run_frame();
 #endif
+  g_playing = false;
   audio_close();
   mic_close();
   atomic_store(&g_mic_enabled, false);
@@ -819,10 +829,12 @@ void orbit_audio_start(void) {
 #if defined(__APPLE__)
   if (g_queue) AudioQueueStart(g_queue, NULL);
 #endif
+  g_playing = true;
   if (atomic_load(&g_mic_enabled)) mic_open();
 }
 
 void orbit_audio_pause(void) {
+  g_playing = false;
   mic_close();
 #if defined(__APPLE__)
   if (g_queue) AudioQueuePause(g_queue);
@@ -838,6 +850,15 @@ void orbit_audio_set_volume(float volume) {
 #else
   (void)volume;
 #endif
+}
+
+void orbit_audio_set_speed(double speed) {
+  if (speed < 0.5) speed = 0.5;
+  if (speed > 1) speed = 1;
+  if (speed == g_speed) return;
+  g_speed = speed;
+  audio_close();
+  if (g_playing) orbit_audio_start();
 }
 
 void orbit_audio_session(bool respect_silent, bool mix, bool pause_others) {

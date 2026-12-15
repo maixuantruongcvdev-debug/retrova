@@ -7,8 +7,7 @@ String appVersion = '1.0.0';
 /// Public address of the complete source code of this app, cores included.
 /// The GPL and AGPL cores require it. While it is empty the app neither shows a
 /// source link nor calls itself open source.
-const sourceCodeUrl =
-    'https://github.com/maixuantruongcvdev-debug/retrova';
+const sourceCodeUrl = 'https://github.com/maixuantruongcvdev-debug/retrova';
 
 const legalese =
     'Copyright © 2026 MxT APP. Retrova is licensed under the GNU Affero General Public License, '
