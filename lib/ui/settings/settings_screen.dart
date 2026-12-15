@@ -1678,19 +1678,6 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   ),
                 ],
               ),
-              KitSection(
-                footer: const Text(
-                  'Earn achievements the hard way: loading save states and cheats are off '
-                  'while playing. Turning it on restarts the current game. Games run in casual mode '
-                  'until RetroAchievements approves Retrova for Hardcore.',
-                ),
-                children: [
-                  _toggle('Hardcore Mode', ra.hardcore, (v) {
-                    _set(context, (s) => s.achievementsHardcore = v);
-                    ra.setHardcore(v);
-                  }),
-                ],
-              ),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: AdaptiveButton(

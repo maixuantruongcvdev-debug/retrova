@@ -310,10 +310,7 @@ class GameScreenState extends State<GameScreen>
     if (!_timed && await sav.exists()) {
       core.importSaveFile(await sav.readAsBytes());
     }
-    final ra = RetroAchievements.instance;
-    if (!_timed &&
-        widget.loadStateId != null &&
-        !(ra.hardcore && ra.signedIn)) {
+    if (!_timed && widget.loadStateId != null) {
       final s = store.states
           .where((s) => s.id == widget.loadStateId)
           .firstOrNull;
@@ -326,7 +323,7 @@ class GameScreenState extends State<GameScreen>
       }
     }
     final handed = widget.initialState;
-    if (!_timed && handed != null && !(ra.hardcore && ra.signedIn)) {
+    if (!_timed && handed != null) {
       try {
         core.loadState(handed);
       } on Exception catch (_) {}
@@ -519,9 +516,7 @@ class GameScreenState extends State<GameScreen>
   }
 
   void _syncCheats() => core.setCheats(
-    _timed ||
-            RetroAchievements.instance.hardcore &&
-                !RetroAchievements.instance.hardcoreUnsupported
+    _timed
         ? const []
         : store.cheatsFor(widget.game.id).where((c) => c.enabled).toList(),
   );
@@ -888,12 +883,6 @@ class GameScreenState extends State<GameScreen>
   }
 
   List<StreamSubscription<Object?>> _raSubs = const [];
-
-  bool _blockedHardcore() {
-    if (!RetroAchievements.instance.hardcoreActive) return false;
-    showToast('Not available in Hardcore mode');
-    return true;
-  }
 
   bool _blockedOnline() {
     if (!_online) return false;
@@ -1263,7 +1252,7 @@ class GameScreenState extends State<GameScreen>
   }
 
   Future<void> quickLoad() async {
-    if (_blockedOnline() || _blockedHardcore()) return;
+    if (_blockedOnline()) return;
     final q = store
         .statesFor(widget.game.id, kind: StateKind.quick)
         .firstOrNull;
@@ -1390,7 +1379,7 @@ class GameScreenState extends State<GameScreen>
         await saveState(StateKind.manual);
         HapticFeedback.mediumImpact();
         showToast('State Saved', confirmation: true);
-      case PauseAction.loadPicked when _blockedOnline() || _blockedHardcore():
+      case PauseAction.loadPicked when _blockedOnline():
         break;
       case PauseAction.loadPicked:
         final picked = store
@@ -1411,7 +1400,7 @@ class GameScreenState extends State<GameScreen>
         if (picked != null && await loadState(picked)) {
           showToast('State Loaded', confirmation: true);
         }
-      case PauseAction.loadState when _blockedOnline() || _blockedHardcore():
+      case PauseAction.loadState when _blockedOnline():
         break;
       case PauseAction.loadState:
         await Navigator.push(
@@ -1424,7 +1413,7 @@ class GameScreenState extends State<GameScreen>
             ),
           ),
         );
-      case PauseAction.cheats when _blockedOnline() || _blockedHardcore():
+      case PauseAction.cheats when _blockedOnline():
         break;
       case PauseAction.cheats:
         await Navigator.push(

@@ -44,13 +44,11 @@ Future<void> main() async {
   if (gameId != null) {
     ExternalDisplay.instance.enabled = false;
     await RetroAchievements.instance.init();
-    RetroAchievements.instance.hardcore = store.settings.achievementsHardcore;
     runApp(OrbitApp(store: store, initialRoute: '/play/$gameId'));
     return;
   }
   await ExternalDisplay.instance.init();
   await RetroAchievements.instance.init();
-  RetroAchievements.instance.hardcore = store.settings.achievementsHardcore;
   AppLifecycleListener(
     onHide: () => CoverMaker.instance.hidden = true,
     onResume: () async {

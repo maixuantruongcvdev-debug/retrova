@@ -467,8 +467,6 @@ class OrbitSettings {
 
   String gbPalette = 'Grayscale';
 
-  bool achievementsHardcore = false;
-
   /// The best run of each challenge, by its id.
   Map<String, BestRun> bests = {};
 
@@ -551,7 +549,6 @@ class OrbitSettings {
     'screenOffsets': screenOffsets,
     'controllerSkins': controllerSkins,
     'gbPalette': gbPalette,
-    'achievementsHardcore': achievementsHardcore,
     'bests': bests.map((k, v) => MapEntry(k, v.toJson())),
     'partyPlayers': partyPlayers,
     'gameCenter': gameCenter,
@@ -637,8 +634,6 @@ class OrbitSettings {
       (j['controllerSkins'] as Map?) ?? const {},
     );
     s.gbPalette = j['gbPalette'] ?? s.gbPalette;
-    s.achievementsHardcore =
-        j['achievementsHardcore'] ?? s.achievementsHardcore;
     s.bests = {
       for (final e in ((j['bests'] as Map?) ?? const {}).entries)
         e.key as String: BestRun.fromJson(

@@ -45,25 +45,9 @@ class RetroAchievements extends ChangeNotifier {
   final _notices = StreamController<String>.broadcast();
   final _resets = StreamController<void>.broadcast();
 
-  bool hardcore = false;
-
   Stream<String> get notices => _notices.stream;
 
   Stream<void> get resets => _resets.stream;
-
-  bool hardcoreUnsupported = false;
-
-  bool get hardcoreActive =>
-      hardcore && gameTitle != null && !hardcoreUnsupported;
-
-  void setHardcore(bool value) {
-    hardcore = value;
-    for (final c in _signedInClients) {
-      c.hardcore = value;
-    }
-    _client.hardcore = value;
-    notifyListeners();
-  }
 
   Stream<Achievement> get unlocks => _unlocks.stream;
 
@@ -124,7 +108,6 @@ class RetroAchievements extends ChangeNotifier {
     Uint8List rom,
   ) {
     gameTitle = null;
-    hardcoreUnsupported = false;
     unlockedCount = totalCount = 0;
     if (!signedIn) return;
     _use(client);
@@ -132,7 +115,8 @@ class RetroAchievements extends ChangeNotifier {
       client.loginWithToken(username!, _token!);
     }
     _coreClause = system.coreClause;
-    client.hardcore = hardcore;
+    // Casual mode, which allows save states and cheats.
+    client.hardcore = false;
     client.beginGame(consoleId(system, path), path, rom);
   }
 
@@ -181,16 +165,8 @@ class RetroAchievements extends ChangeNotifier {
         gameTitle = at(1);
         unlockedCount = int.tryParse(at(2)) ?? 0;
         totalCount = int.tryParse(at(3)) ?? 0;
-        hardcoreUnsupported = achievements().any(
-          (a) => a.title.startsWith('Warning: Unknown Emulator'),
-        );
-        if (hardcore && hardcoreUnsupported) _client.hardcore = false;
         if (totalCount > 0) {
-          _notices.add(
-            '$unlockedCount of $totalCount achievements unlocked'
-            '${hardcoreActive ? ' · Hardcore' : ''}'
-            '${hardcore && hardcoreUnsupported ? ' · Hardcore unavailable' : ''}',
-          );
+          _notices.add('$unlockedCount of $totalCount achievements unlocked');
         }
       case 'reset':
         _resets.add(null);
