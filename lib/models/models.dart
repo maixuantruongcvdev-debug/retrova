@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../challenge/ghost.dart';
 import '../data/rating_moment.dart';
-import '../data/speedrun.dart';
 
 enum GameSystem {
   nes(
@@ -470,11 +469,6 @@ class OrbitSettings {
   /// The best run of each challenge, by its id.
   Map<String, BestRun> bests = {};
 
-  List<String> partyPlayers = [];
-
-  /// Opened once by the player. Before that nothing asks for Game Center.
-  bool gameCenter = false;
-
   /// Speed of every game: 1, 0.75 or 0.5.
   double gameSpeed = 1;
 
@@ -489,9 +483,6 @@ class OrbitSettings {
   ColorHelp colorHelp = ColorHelp.off;
 
   bool journal = true;
-
-  /// By game.
-  Map<String, SpeedrunPlan> speedruns = {};
 
   /// The welcome tour was finished or skipped.
   bool welcomed = false;
@@ -550,8 +541,6 @@ class OrbitSettings {
     'controllerSkins': controllerSkins,
     'gbPalette': gbPalette,
     'bests': bests.map((k, v) => MapEntry(k, v.toJson())),
-    'partyPlayers': partyPlayers,
-    'gameCenter': gameCenter,
     'gameSpeed': gameSpeed,
     'turbo': turbo.toList(),
     'tapHoldPad': tapHoldPad,
@@ -559,7 +548,6 @@ class OrbitSettings {
     'oneHand': oneHand.name,
     'colorHelp': colorHelp.name,
     'journal': journal,
-    'speedruns': speedruns.map((k, v) => MapEntry(k, v.toJson())),
     'welcomed': welcomed,
     'rating': rating.toJson(),
   };
@@ -640,8 +628,6 @@ class OrbitSettings {
           Map<String, dynamic>.from(e.value as Map),
         ),
     };
-    s.partyPlayers = List<String>.from(j['partyPlayers'] ?? const []);
-    s.gameCenter = j['gameCenter'] ?? s.gameCenter;
     s.gameSpeed = (j['gameSpeed'] as num?)?.toDouble() ?? s.gameSpeed;
     s.turbo = Set<String>.from(j['turbo'] ?? const []);
     s.tapHoldPad = j['tapHoldPad'] ?? s.tapHoldPad;
@@ -649,12 +635,6 @@ class OrbitSettings {
     s.oneHand = OneHand.values.asNameMap()[j['oneHand']] ?? s.oneHand;
     s.colorHelp = ColorHelp.values.asNameMap()[j['colorHelp']] ?? s.colorHelp;
     s.journal = j['journal'] ?? s.journal;
-    s.speedruns = {
-      for (final e in ((j['speedruns'] as Map?) ?? const {}).entries)
-        e.key as String: SpeedrunPlan.fromJson(
-          Map<String, dynamic>.from(e.value as Map),
-        ),
-    };
     s.welcomed = j['welcomed'] ?? s.welcomed;
     s.rating = RatingMoment.fromJson(j['rating'] ?? const {});
     return s;

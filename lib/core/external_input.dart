@@ -32,7 +32,6 @@ const inputActions = [
   'quickSave',
   'quickLoad',
   'screenshot',
-  'split',
 ];
 
 String actionLabel(String action) => switch (action) {
@@ -42,7 +41,6 @@ String actionLabel(String action) => switch (action) {
   'quickSave' => 'Quick Save',
   'quickLoad' => 'Quick Load',
   'screenshot' => 'Screenshot',
-  'split' => 'Speedrun Split',
   _ => action,
 };
 

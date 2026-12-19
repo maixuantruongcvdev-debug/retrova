@@ -151,7 +151,6 @@ final _topics = <_Topic>[
         _Spot(.27, .83, 'All States', 'Every save of this game.'),
         _Spot(.73, .83, 'Speed', 'How fast Fast Forward goes.'),
         _Spot(.27, .91, 'Slow Motion', 'More time to react.'),
-        _Spot(.73, .91, 'Speedrun', 'Put a clock on your run.'),
         _Spot(.81, .55, 'Library', 'Leave the game. It saves first.'),
       ]),
     ],
@@ -191,24 +190,67 @@ final _topics = <_Topic>[
     ],
   ),
   _Topic(
+    title: 'Skin Studio',
+    blurb: 'Design your own console',
+    cover: _g('studio'),
+    intro:
+        'Open the Skins tab and tap Create, or tap Customize on a skin you '
+        'like. The console in the studio works: press its buttons and play '
+        'while you design.',
+    shots: [
+      _Shot(_g('studio_looks'), [
+        _Spot(.53, .75, 'Look', 'A finished design to start from.'),
+        _Spot(.17, .75, 'Surprise Me', 'A new design with every tap.'),
+        _Spot(.5, .92, 'Tools', 'Everything you can change.'),
+        _Spot(.26, .1, 'Undo and redo', 'Try anything: you can go back.'),
+        _Spot(.87, .1, 'Save', 'Keep it and play with it.'),
+      ], caption: 'Looks'),
+      _Shot(_g('studio'), [
+        _Spot(.71, .465, 'Any part', 'Tap it to change its color.'),
+        _Spot(.39, .65, 'Parts', 'Body, pattern, buttons, letters, lights.'),
+        _Spot(.6, .773, 'Color', 'Hue, strength and brightness.'),
+        _Spot(.55, .1, 'Name', 'Tap it to name your skin.'),
+      ], caption: 'Colors'),
+      _Shot(_g('studio_stickers'), [
+        _Spot(.61, .545, 'Corner', 'Drag it to resize and turn.'),
+        _Spot(.45, .47, 'Delete', 'Takes the sticker off.'),
+        _Spot(.42, .66, 'Change', 'Copy, mirror, flip, front or back.'),
+        _Spot(.11, .66, 'More', 'Add another sticker, or your own text.'),
+      ], caption: 'Stickers: drag them, or use two fingers'),
+      _Shot(_g('studio_draw'), [
+        _Spot(.5, .6, 'Console', 'Paint on it, square by square.'),
+        _Spot(.26, .65, 'Tools', 'Brush, fill and eraser.'),
+        _Spot(.74, .65, 'Mirror', 'Paints both sides at once.'),
+        _Spot(.6, .773, 'Color', 'Any color you like.'),
+      ], caption: 'Draw: two fingers zoom in'),
+    ],
+    tips: [
+      'Buttons changes the shape of the buttons and the D-pad, and switches '
+          'lights on around them.',
+      'To send a skin, open it and tap ••• › Share Link. The whole skin is '
+          'in the link, with its stickers and drawings.',
+    ],
+  ),
+  _Topic(
     title: 'Skins',
-    blurb: 'Make the controller yours',
+    blurb: 'Choose how your games look',
     cover: _g('skins_tab'),
     intro:
         'Open the Skins tab. Tap a skin and it is on: your next game plays '
-        'with it. Touch and hold a skin for a big preview and a link to '
-        'share.',
+        'with it. Touch and hold a skin for a big preview.',
     shots: [
       _Shot(_g('skins_tab'), [
-        _Spot(.5, .132, 'System', 'Skins for one kind of game.'),
-        _Spot(.88, .235, 'In Use', 'The skin your games use now.'),
-        _Spot(.24, .5, 'Skins', 'Tap one to use it.'),
-        _Spot(.9, .065, 'Add', 'Import a skin from Files or a link.'),
+        _Spot(.42, .165, 'System', 'Skins for one kind of game.'),
+        _Spot(.78, .265, 'In Use', 'The skin your games use now.'),
+        _Spot(.2, .51, 'Skin Studio', 'Design your own.'),
+        _Spot(.26, .71, 'Skins', 'Tap one to use it.'),
+        _Spot(.905, .105, 'Add', 'Import a skin from Files or a link.'),
       ]),
       _Shot(_g('skins'), [
-        _Spot(.49, .68, 'Preview', 'How the controller looks in a game.'),
-        _Spot(.49, .92, 'Use This Skin', 'Put it on.'),
-        _Spot(.9, .086, 'Share', 'Send the skin to a friend.'),
+        _Spot(.5, .4, 'Preview', 'Try it: the buttons work.'),
+        _Spot(.72, .913, 'Use Skin', 'Put it on.'),
+        _Spot(.27, .913, 'Customize', 'Make your own version of it.'),
+        _Spot(.91, .097, 'Share', 'Send the skin to a friend.'),
       ]),
     ],
     tips: [
@@ -266,13 +308,7 @@ final _topics = <_Topic>[
       _Shot(_g('play_tab'), [
         _Spot(.8, .272, 'Play', 'Start a run.'),
         _Spot(.4, .272, 'Best', 'Your best score so far.'),
-        _Spot(.2, .757, 'Have a Code?', 'Type the code of a friend.'),
-        _Spot(
-          .2,
-          .835,
-          'Leaderboards',
-          'Compare scores in Game Center, if you use it.',
-        ),
+        _Spot(.2, .68, 'Have a Code?', 'Type the code of a friend.'),
       ]),
     ],
     tips: ['After a run, Last 15 Seconds saves the end of it as a clip.'],
@@ -299,22 +335,6 @@ final _topics = <_Topic>[
     ],
   ),
   _Topic(
-    title: 'Party',
-    blurb: 'One device, 2 to 8 players',
-    cover: _g('party'),
-    intro:
-        'Pick a game, add everyone and pass the device around. All players '
-        'get the same run, so the best score wins.',
-    shots: [
-      _Shot(_g('party'), [
-        _Spot(.18, .32, 'Game', 'One of the three 60-second games.'),
-        _Spot(.3, .52, 'Players', 'Tap a name to change it.'),
-        _Spot(.3, .715, 'Add Player', 'Up to eight.'),
-        _Spot(.5, .79, 'Start', 'The first player goes.'),
-      ]),
-    ],
-  ),
-  _Topic(
     title: 'Play Assist',
     blurb: 'Make any game easier to play',
     cover: _g('assist'),
@@ -332,25 +352,6 @@ final _topics = <_Topic>[
       'Further down: buttons that fire on their own, and colors that are '
           'easier to tell apart.',
       'Slow Motion is also in the pause menu.',
-    ],
-  ),
-  _Topic(
-    title: 'Speedrun Timer',
-    blurb: 'Time your run, part by part',
-    cover: _g('speedrun'),
-    intro:
-        'Open the pause menu and tap Speedrun. The clock counts game time, so '
-        'pausing costs nothing.',
-    shots: [
-      _Shot(_g('speedrun'), [
-        _Spot(.395, .064, 'Clock', 'How long this run has taken.'),
-        _Spot(.56, .064, 'Difference', 'Ahead of your best run, or behind.'),
-        _Spot(.673, .064, 'Split', 'Tap at the end of each part.'),
-      ]),
-    ],
-    tips: [
-      'Add splits to compare every part with your best run.',
-      'With cheats, slow motion or a loaded state, the run is practice only.',
     ],
   ),
   _Topic(

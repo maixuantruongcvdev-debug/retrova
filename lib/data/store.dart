@@ -14,6 +14,7 @@ import '../models/models.dart';
 import 'journal.dart';
 import 'save_transfer.dart';
 import '../core/core_options.dart';
+import '../skins/retro_skins.dart';
 import '../skins/controller_skin.dart';
 import '../skins/skin_store.dart';
 
@@ -45,6 +46,14 @@ class OrbitStore extends ChangeNotifier {
   final List<Game> games = [];
   final List<SaveState> states = [];
   final List<Cheat> cheats = [];
+
+  /// Skins made in Skin Studio, the oldest first.
+  List<RetroSkin> get madeSkins => RetroSkin.mine;
+
+  static List<RetroSkin> skinsFrom(Object? json) => [
+    for (final j in (json as List?) ?? const [])
+      ?RetroSkin.fromJson(Map<String, dynamic>.from(j as Map)),
+  ];
 
   final Map<String, DateTime> deleted = {};
   OrbitSettings settings = OrbitSettings();
@@ -145,6 +154,7 @@ class OrbitStore extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    RetroSkin.mine.clear();
     if (!await _db.exists()) return;
     try {
       final j = jsonDecode(await _db.readAsString()) as Map<String, dynamic>;
@@ -163,6 +173,7 @@ class OrbitStore extends ChangeNotifier {
         }
       }
       cheats.addAll((j['cheats'] as List).map((e) => Cheat.fromJson(e)));
+      madeSkins.addAll(skinsFrom(j['skins']));
       settings = OrbitSettings.fromJson(j['settings'] ?? {});
       deleted.addAll(
         ((j['deleted'] as Map?) ?? const {}).map(
@@ -186,6 +197,7 @@ class OrbitStore extends ChangeNotifier {
       'games': games.map((g) => g.toJson()).toList(),
       'states': states.map((s) => s.toJson()).toList(),
       'cheats': cheats.map((c) => c.toJson()).toList(),
+      'skins': madeSkins.map((s) => s.toJson()).toList(),
       'settings': settings.toJson(),
       'deleted': deleted.map((k, v) => MapEntry(k, v.toIso8601String())),
     });
@@ -531,6 +543,35 @@ class OrbitStore extends ChangeNotifier {
   Future<void> deleteCheat(Cheat c) async {
     deleted[c.id] = DateTime.now();
     cheats.remove(c);
+    await save();
+  }
+
+  /// Keeps [skin], in place of an older version of it. Returns what was kept.
+  Future<RetroSkin> saveSkin(RetroSkin skin) async {
+    final kept = skin.remade(
+      id: skin.id.startsWith(RetroSkin.madePrefix)
+          ? skin.id
+          : '${RetroSkin.madePrefix}${newId()}',
+      changedAt: DateTime.now(),
+    );
+    final i = madeSkins.indexWhere((s) => s.id == kept.id);
+    if (i < 0) {
+      madeSkins.add(kept);
+    } else {
+      madeSkins[i] = kept;
+    }
+    await save();
+    return kept;
+  }
+
+  /// Whatever used the skin goes back to the standard one.
+  Future<void> deleteSkin(RetroSkin skin) async {
+    deleted[skin.id] = DateTime.now();
+    madeSkins.removeWhere((s) => s.id == skin.id);
+    settings.systemSkins.removeWhere((_, id) => id == skin.id);
+    for (final g in games.where((g) => g.skinId == skin.id)) {
+      g.skinId = null;
+    }
     await save();
   }
 }

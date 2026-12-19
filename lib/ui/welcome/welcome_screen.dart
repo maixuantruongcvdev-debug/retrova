@@ -481,7 +481,11 @@ class _Extras extends StatelessWidget {
 
   static const _all = [
     ('flag.2.crossed.fill', CupertinoIcons.flag_fill, 'Race a\nfriend\'s run'),
-    ('person.3.fill', CupertinoIcons.person_3_fill, 'Party for\n2 to 8'),
+    (
+      'paintpalette.fill',
+      CupertinoIcons.paintbrush_fill,
+      'Design your\nown skin',
+    ),
     ('tortoise.fill', CupertinoIcons.tortoise_fill, 'Slow motion\nand assists'),
   ];
 
@@ -547,9 +551,7 @@ class _TryPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final id =
-        store.settings.systemSkins[GameSystem.gbc.name] ??
-        RetroSkin.classicFor(GameSystem.gbc).id;
+    final id = systemSkinId(store.settings, GameSystem.gbc);
     final skin = RetroSkin.byId(id) ?? RetroSkin.classicFor(GameSystem.gbc);
     return Column(
       children: [

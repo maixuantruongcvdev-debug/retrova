@@ -17,7 +17,6 @@ import 'debug/bench.dart';
 import 'platform/app_store.dart';
 import 'platform/cloud_sync.dart';
 import 'platform/external_display.dart';
-import 'platform/game_center.dart';
 import 'platform/home_widget.dart';
 import 'platform/handoff.dart';
 import 'platform/hinge.dart';
@@ -71,7 +70,6 @@ Future<void> main() async {
     ),
   );
   if (benchSeconds == 0) unawaited(AppStore.instance.check());
-  if (benchSeconds == 0) unawaited(GameCenter.instance.start(store));
   await HomeShortcuts.instance.init(store, navigator);
   HomeWidget.instance.init(store);
   await Handoff.instance.init(store, navigator);

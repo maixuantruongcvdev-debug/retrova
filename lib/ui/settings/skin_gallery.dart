@@ -1,9 +1,10 @@
-import 'dart:math' as math;
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -11,10 +12,15 @@ import '../../app/theme.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
 import '../../skins/retro_skins.dart';
+import '../../skins/skin_code.dart';
+import '../../skins/skin_looks.dart';
 import '../../skins/skin_themes.dart';
 import '../game/controller_pad.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/glass_panel.dart';
 import '../widgets/motion.dart';
+import '../skins/skin_studio.dart';
+import '../skins/studio_preview.dart';
 
 const _dim = Color(0x99EBEBF5);
 
@@ -28,8 +34,7 @@ const _order = [
   GameSystem.nds,
 ];
 
-String _inUse(OrbitSettings s, GameSystem system) =>
-    s.systemSkins[system.name] ?? RetroSkin.classicFor(system).id;
+String _inUse(OrbitSettings s, GameSystem system) => systemSkinId(s, system);
 
 class SkinsShop extends StatelessWidget {
   const SkinsShop({super.key});
@@ -93,6 +98,11 @@ class _ShopBodyState extends State<_ShopBody> {
     }
   }
 
+  Future<void> _create() async {
+    final made = await startSkinStudio(context, system: _system);
+    if (made != null && mounted) setState(() => _picked = made.system);
+  }
+
   Future<void> _pasteLink() async {
     final text = (await Clipboard.getData('text/plain'))?.text?.trim() ?? '';
     if (!mounted) return;
@@ -142,23 +152,22 @@ class _ShopBodyState extends State<_ShopBody> {
         ),
       const SizedBox(height: 14),
       SizedBox(
-        height: 34,
-        child: ListView(
+        height: 38,
+        child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          children: [
-            _Chip(
-              label: 'All',
-              selected: _system == null,
-              onTap: () => setState(() => _system = null),
-            ),
-            for (final s in _order)
-              _Chip(
-                label: s.shortName,
-                selected: _system == s,
-                onTap: () => setState(() => _system = s),
-              ),
-          ],
+          itemCount: _order.length + 1,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final s = i == 0 ? null : _order[i - 1];
+            return GlassPill(
+              label: s?.shortName ?? 'All',
+              height: 38,
+              selected: _system == s,
+              onTap: () => setState(() => _system = s),
+            );
+          },
         ),
       ),
       const SizedBox(height: 16),
@@ -179,6 +188,8 @@ class _ShopBodyState extends State<_ShopBody> {
           system: focus,
         ),
       ),
+      _StudioCard(onTap: _create),
+      ..._made(context, settings),
       for (final s in systems) ..._section(context, s, settings),
       ..._modern(context, settings),
       const SizedBox(height: 18),
@@ -187,11 +198,21 @@ class _ShopBodyState extends State<_ShopBody> {
         child: Row(
           children: [
             Expanded(
-              child: _GlassButton(label: 'Import File', onTap: _importFile),
+              child: GlassPill(
+                label: 'Import File',
+                height: 50,
+                expand: true,
+                onTap: _importFile,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _GlassButton(label: 'Paste Link', onTap: _pasteLink),
+              child: GlassPill(
+                label: 'Paste Link',
+                height: 50,
+                expand: true,
+                onTap: _pasteLink,
+              ),
             ),
           ],
         ),
@@ -210,12 +231,37 @@ class _ShopBodyState extends State<_ShopBody> {
     );
   }
 
+  List<Widget> _made(BuildContext context, OrbitSettings settings) {
+    final skins = [
+      for (final s in StoreScope.of(context).madeSkins.reversed)
+        if (_system == null || s.system == _system) s,
+    ];
+    if (skins.isEmpty) return const [];
+    return [
+      const _Heading('My Skins'),
+      _Grid(
+        children: [
+          for (final k in skins)
+            _SkinCard(
+              name: k.name,
+              detail: k.era,
+              selected: k.id == _inUse(settings, k.system),
+              onTap: () => _use(k.id, [k.system]),
+              onLongPress: () => openSkinPage(context, k.id),
+              preview: RetroSkinPreview(skin: k),
+              radius: RetroSkinPreview.radiusOf(k.family),
+            ),
+        ],
+      ),
+    ];
+  }
+
   List<Widget> _section(
     BuildContext context,
     GameSystem system,
     OrbitSettings settings,
   ) {
-    final skins = RetroSkin.forSystem(system);
+    final skins = RetroSkin.builtIn(system);
     final used = _inUse(settings, system);
     return [
       _Heading(system.fullName),
@@ -259,6 +305,102 @@ class _ShopBodyState extends State<_ShopBody> {
       ),
     ];
   }
+}
+
+/// The way into Skin Studio: three looks fanned out like cards.
+class _StudioCard extends StatelessWidget {
+  const _StudioCard({required this.onTap});
+  final VoidCallback onTap;
+
+  static final _fan = [
+    for (final (look, f) in const [
+      ('Love Letter', RetroFamily.advance),
+      ('Comic', RetroFamily.snes),
+      ('Night Drive', RetroFamily.color),
+    ])
+      SkinLook.named(look).on(RetroSkin.all.firstWhere((s) => s.family == f)),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+    child: Semantics(
+      button: true,
+      label: 'Skin Studio. Design your own controller.',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 150,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF6B3DF0), Color(0xFF2A1480)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              for (final (i, skin) in _fan.indexed)
+                Positioned(
+                  right: 74.0 - i * 40,
+                  top: 18.0 + (i - 1).abs() * 8,
+                  width: 112,
+                  height: 118,
+                  child: Transform.rotate(
+                    angle: (i - 1) * 0.2,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x66000000),
+                            blurRadius: 14,
+                            offset: Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: IgnorePointer(
+                        child: RetroSkinPreview(skin: skin, radius: 18),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 18,
+                top: 0,
+                bottom: 0,
+                width: 150,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Skin Studio',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                        color: CupertinoColors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Design your own',
+                      style: TextStyle(fontSize: 14, color: Color(0xCCFFFFFF)),
+                    ),
+                    const SizedBox(height: 12),
+                    GlassPill(label: 'Create', height: 38, onTap: onTap),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Heading extends StatelessWidget {
@@ -460,9 +602,9 @@ class _InUseCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: _dim),
                   ),
                   const SizedBox(height: 8),
-                  _GlassButton(
+                  GlassPill(
                     label: 'Preview',
-                    height: 32,
+                    height: 36,
                     onTap: () => openSkinPage(context, skinId),
                   ),
                 ],
@@ -475,89 +617,21 @@ class _InUseCard extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? CupertinoColors.white : const Color(0x14FFFFFF),
-            borderRadius: BorderRadius.circular(17),
-            border: selected
-                ? null
-                : Border.all(color: const Color(0x29FFFFFF), width: 0.5),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: selected ? CupertinoColors.black : const Color(0xB3EBEBF5),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _GlassButton extends StatelessWidget {
-  const _GlassButton({
-    required this.label,
-    required this.onTap,
-    this.height = 44,
-  });
-  final String label;
-  final VoidCallback onTap;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: const Color(0x1FFFFFFF),
-          borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(color: const Color(0x29FFFFFF), width: 0.5),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: OrbitColors.text,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 Future<void> openSkinPage(BuildContext context, String id) async {
-  final retro = RetroSkin.byId(id);
+  // A skin somebody made travels inside its link.
+  final sent = SkinCode.decode(id);
+  final retro = sent ?? RetroSkin.byId(id);
   final theme = retro == null ? SkinTheme.byId(id) : null;
-  if (retro == null && theme == null) return;
+  if (retro == null && theme == null) {
+    if (id.startsWith(SkinCode.prefix)) {
+      await inform(
+        context,
+        'Could Not Open Skin',
+        'The link is damaged, or it was made with a newer version of Retrova.',
+      );
+    }
+    return;
+  }
   await Navigator.of(context).push(
     CupertinoPageRoute<void>(
       builder: (_) => SkinPage(retro: retro, theme: theme),
@@ -565,54 +639,159 @@ Future<void> openSkinPage(BuildContext context, String id) async {
   );
 }
 
-class SkinPage extends StatelessWidget {
+class SkinPage extends StatefulWidget {
   const SkinPage({super.key, this.retro, this.theme})
     : assert(retro != null || theme != null);
+
+  /// Without an id, it was sent by somebody and is not kept yet.
   final RetroSkin? retro;
   final SkinTheme? theme;
 
-  String get _id => retro?.id ?? theme!.id;
-  String get _name => retro?.name ?? theme!.name;
-  Uri get _link => retro?.link ?? theme!.link;
+  @override
+  State<SkinPage> createState() => _SkinPageState();
+}
+
+class _SkinPageState extends State<SkinPage> {
+  final _picture = GlobalKey();
+  late RetroSkin? _retro = widget.retro;
+
+  SkinTheme? get theme => widget.theme;
+  String get _id => _retro?.id ?? theme!.id;
+  String get _name => _retro?.name ?? theme!.name;
+  Uri get _link => _retro?.link ?? theme!.link;
+  bool get _made => _retro?.made ?? false;
+  bool get _sent => _made && _id.isEmpty;
+
+  Future<void> _shareLink() => SharePlus.instance.share(
+    ShareParams(text: '$_name, a controller skin for Retrova: $_link'),
+  );
+
+  Future<void> _sharePicture() async {
+    final box =
+        _picture.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (box == null) return;
+    final image = await box.toImage(pixelRatio: 1080 / box.size.width);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (png == null || !mounted) return;
+    final dir = StoreScope.read(context).exportsDir;
+    final file = File('${dir.path}/Retrova Skin.png');
+    await file.writeAsBytes(png.buffer.asUint8List(), flush: true);
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+  }
+
+  Future<void> _edit(RetroSkin from) async {
+    final kept = await openSkinStudio(context, from);
+    if (kept != null && mounted) setState(() => _retro = kept);
+  }
+
+  Future<void> _more() async {
+    final store = StoreScope.read(context);
+    final skin = _retro!;
+    final picked = await showActionSheet(
+      context,
+      title: _name,
+      actions: const [
+        SheetAction('link', 'Share Link'),
+        SheetAction('picture', 'Share Picture'),
+        SheetAction('copy', 'Duplicate'),
+        SheetAction('delete', 'Delete', destructive: true),
+      ],
+    );
+    if (!mounted) return;
+    switch (picked) {
+      case 'link':
+        await _shareLink();
+      case 'picture':
+        await _sharePicture();
+      case 'copy':
+        final copy = await store.saveSkin(
+          skin.remade(
+            id: '',
+            name: SkinCode.clean('${skin.name} 2', SkinCode.maxName),
+          ),
+        );
+        if (mounted) setState(() => _retro = copy);
+      case 'delete':
+        final sure = await confirm(
+          context,
+          'Delete "$_name"?',
+          'Games that use it go back to the standard skin.',
+          action: 'Delete',
+          destructive: true,
+        );
+        if (!sure || !mounted) return;
+        Navigator.of(context).pop();
+        await store.deleteSkin(skin);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final s = store.settings;
-    final systems = retro != null ? [retro!.system] : _order;
+    final retro = _retro;
+    final systems = retro != null ? [retro.system] : _order;
     final inUse = systems.every((sys) => _inUse(s, sys) == _id);
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.black,
       navigationBar: sheetPageBar(
         _name,
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => SharePlus.instance.share(
-            ShareParams(text: '$_name, a controller skin for Retrova: $_link'),
-          ),
-          child: const Icon(CupertinoIcons.share, semanticLabel: 'Share'),
-        ),
+        trailing: _sent
+            ? null
+            : GlassIconButton(
+                key: ValueKey(_made),
+                symbol: _made ? 'ellipsis' : 'square.and.arrow.up',
+                fallback: _made
+                    ? CupertinoIcons.ellipsis
+                    : CupertinoIcons.share,
+                label: _made ? 'More' : 'Share',
+                iconSize: 17,
+                onTap: _made ? _more : _shareLink,
+              ),
       ),
       child: SafeArea(
         child: Column(
           children: [
             const SizedBox(height: 12),
             Text(
-              retro != null
-                  ? '${retro!.era} · by ${retro!.author}'
+              _sent
+                  ? '${retro!.era} · made in Skin Studio'
+                  : retro != null
+                  ? '${retro.era} · by ${retro.author}'
                   : 'Every system · by ${theme!.author}',
               style: const TextStyle(fontSize: 15, color: OrbitColors.textDim),
             ),
             const SizedBox(height: 16),
             Expanded(
               child: Center(
-                child: AspectRatio(
-                  aspectRatio: 390 / 844,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: retro != null
-                        ? RetroPhonePreview(skin: retro!)
-                        : ColoredBox(
+                child: retro != null
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: FittedBox(
+                          child: RepaintBoundary(
+                            key: _picture,
+                            child: SizedBox(
+                              width: StudioPreview.size.width + 60,
+                              height: StudioPreview.size.height + 60,
+                              child: ColoredBox(
+                                color: CupertinoColors.black,
+                                child: Center(
+                                  child: SizedBox.fromSize(
+                                    size: StudioPreview.size,
+                                    child: StudioPreview(skin: retro),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : AspectRatio(
+                        aspectRatio: 390 / 844,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: ColoredBox(
                             color: CupertinoColors.black,
                             child: Column(
                               children: [
@@ -626,30 +805,53 @@ class SkinPage extends StatelessWidget {
                               ],
                             ),
                           ),
-                  ),
-                ),
+                        ),
+                      ),
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: AdaptiveButton(
-                  enabled: !inUse,
-                  onPressed: inUse
-                      ? null
-                      : () async {
-                          HapticFeedback.selectionClick();
-                          for (final sys in systems) {
-                            s.systemSkins[sys.name] = _id;
-                          }
-                          await store.save();
-                        },
-                  label: inUse ? 'In Use' : 'Use This Skin',
-                  style: AdaptiveButtonStyle.prominentGlass,
-                  color: OrbitColors.glow,
-                  size: AdaptiveButtonSize.large,
-                ),
+              child: Row(
+                children: [
+                  if (retro != null && !_sent) ...[
+                    Expanded(
+                      child: GlassPill(
+                        label: _made ? 'Edit' : 'Customize',
+                        height: 52,
+                        expand: true,
+                        onTap: () => _edit(retro),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: GlassPill(
+                      filled: true,
+                      expand: true,
+                      height: 52,
+                      onTap: _sent
+                          ? () async {
+                              HapticFeedback.selectionClick();
+                              final kept = await store.saveSkin(retro!);
+                              if (mounted) setState(() => _retro = kept);
+                            }
+                          : inUse
+                          ? null
+                          : () async {
+                              HapticFeedback.selectionClick();
+                              for (final sys in systems) {
+                                s.systemSkins[sys.name] = _id;
+                              }
+                              await store.save();
+                            },
+                      label: _sent
+                          ? 'Add to My Skins'
+                          : inUse
+                          ? 'In Use'
+                          : 'Use Skin',
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -665,6 +867,7 @@ class RetroPhonePreview extends StatelessWidget {
     required this.skin,
     this.picture,
     this.onChanged,
+    this.padOpacity = 1,
   });
   final RetroSkin skin;
 
@@ -674,32 +877,43 @@ class RetroPhonePreview extends StatelessWidget {
   /// Makes the buttons work.
   final ValueChanged<Set<PadButton>>? onChanged;
 
+  /// Less than 1 shows the body behind the buttons.
+  final double padOpacity;
+
+  /// The N64 has more buttons than fit into the usual share.
+  static double padOf(RetroSkin skin, Size size) =>
+      size.height * (skin.family == RetroFamily.n64 ? 0.58 : 0.46);
+
+  static Rect screenOf(RetroSkin skin, Size size) {
+    final k = size.width / 390;
+    final si = skin.screenInsets * k;
+    final aspect = switch (skin.system) {
+      GameSystem.gbc => 160 / 144,
+      GameSystem.gba => 240 / 160,
+      GameSystem.nds => 256 / 384,
+      _ => 4 / 3,
+    };
+    final area = Rect.fromLTRB(
+      si.left,
+      si.top + 8 * k,
+      size.width - si.right,
+      size.height - padOf(skin, size) - si.bottom,
+    );
+    var w = area.width, h = w / aspect;
+    if (h > area.height) {
+      h = area.height;
+      w = h * aspect;
+    }
+    return Rect.fromLTWH(area.center.dx - w / 2, area.top, w, h);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
         final size = c.biggest;
-        final k = size.width / 390;
-        final padH = size.height * 0.46;
-        final si = skin.screenInsets * k;
-        final aspect = switch (skin.system) {
-          GameSystem.gbc => 160 / 144,
-          GameSystem.gba => 240 / 160,
-          GameSystem.nds => 256 / 384,
-          _ => 4 / 3,
-        };
-        final area = Rect.fromLTRB(
-          si.left,
-          si.top + 8 * k,
-          size.width - si.right,
-          size.height - padH - si.bottom,
-        );
-        var w = area.width, h = w / aspect;
-        if (h > area.height) {
-          h = area.height;
-          w = h * aspect;
-        }
-        final screen = Rect.fromLTWH(area.center.dx - w / 2, area.top, w, h);
+        final padH = padOf(skin, size);
+        final screen = screenOf(skin, size);
         final lcd = skin.system == GameSystem.gbc
             ? const Color(0xFF9BBC0F)
             : const Color(0xFF0E1630);
@@ -707,12 +921,22 @@ class RetroPhonePreview extends StatelessWidget {
           children: [
             Positioned.fill(
               child: CustomPaint(
-                painter: RetroShellPainter(skin: skin, screen: screen),
+                painter: RetroShellPainter(
+                  skin: skin,
+                  screen: screen,
+                  deckTop: size.height - padH,
+                ),
               ),
             ),
             Positioned.fromRect(
               rect: screen,
-              child: ClipRect(child: picture ?? ColoredBox(color: lcd)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(skin.tv ? 20 : 0),
+                child: CustomPaint(
+                  foregroundPainter: skin.tv ? const CrtGlassPainter() : null,
+                  child: picture ?? ColoredBox(color: lcd),
+                ),
+              ),
             ),
             Positioned(
               left: 0,
@@ -721,15 +945,20 @@ class RetroPhonePreview extends StatelessWidget {
               height: padH,
               child: AbsorbPointer(
                 absorbing: onChanged == null,
-                child: ControllerPad(
-                  system: skin.system,
-                  landscape: false,
-                  opacity: 1,
-                  haptics: onChanged != null,
-                  theme: skin.id,
-                  onChanged: onChanged ?? (_) {},
-                  onMenuDown: () {},
-                  onMenuUp: () {},
+                child: AnimatedOpacity(
+                  duration: Motion.normal,
+                  opacity: padOpacity,
+                  child: ControllerPad(
+                    system: skin.system,
+                    landscape: false,
+                    opacity: 1,
+                    haptics: onChanged != null,
+                    theme: skin.id,
+                    skin: skin,
+                    onChanged: onChanged ?? (_) {},
+                    onMenuDown: () {},
+                    onMenuUp: () {},
+                  ),
                 ),
               ),
             ),

@@ -21,6 +21,9 @@ class PadGame extends StatefulWidget {
   /// Four shades of green instead of colours.
   final bool green;
 
+  static const night = Color(0xFF12103A);
+  static const aspect = _PadGameState.columns / _PadGameState.rows;
+
   @override
   State<PadGame> createState() => _PadGameState();
 }

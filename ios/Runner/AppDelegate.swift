@@ -46,7 +46,6 @@ import UniformTypeIdentifiers
       StoreLink.register(messenger: registrar.messenger())
       ClipWriter.register(messenger: registrar.messenger())
       LinkFinder.register(messenger: registrar.messenger())
-      GameCenter.register(messenger: registrar.messenger())
       HomeWidget.register(messenger: registrar.messenger())
       if pending.1 == nil {
         ExternalDisplay.shared.register(messenger: registrar.messenger())

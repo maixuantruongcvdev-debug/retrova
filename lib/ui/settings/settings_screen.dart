@@ -622,7 +622,7 @@ Widget _orbitPad(BuildContext context, GameSystem system, bool landscape) {
       landscape: landscape,
       opacity: landscape ? s.skinOpacity : 1,
       haptics: false,
-      theme: s.systemSkins[system.name] ?? RetroSkin.classicFor(system).id,
+      theme: systemSkinId(s, system),
       onChanged: (_) {},
       onMenuDown: () {},
       onMenuUp: () {},
@@ -820,10 +820,12 @@ class _SkinPickerPageState extends State<SkinPickerPage> {
       title: widget.controller ? 'With a Controller' : 'Controller Skins',
       trailing: _busy
           ? const CupertinoActivityIndicator()
-          : CupertinoButton(
-              padding: EdgeInsets.zero,
-              onPressed: _import,
-              child: const Icon(CupertinoIcons.add),
+          : GlassIconButton(
+              symbol: 'plus',
+              fallback: CupertinoIcons.add,
+              label: 'Import a skin',
+              iconSize: 17,
+              onTap: _import,
             ),
       children: [
         option(

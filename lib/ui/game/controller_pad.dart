@@ -498,7 +498,11 @@ class ControllerPad extends StatefulWidget {
     this.onStick,
     this.stickHaptics = false,
     this.oneHand = OneHand.off,
+    this.skin,
   });
+
+  /// Drawn instead of [theme]: a skin that is not saved yet.
+  final RetroSkin? skin;
 
   final OneHand oneHand;
 
@@ -670,7 +674,7 @@ class _ControllerPadState extends State<ControllerPad>
 
   @override
   Widget build(BuildContext context) {
-    final retro = RetroSkin.byId(widget.theme);
+    final retro = widget.skin ?? RetroSkin.byId(widget.theme);
     return LayoutBuilder(
       builder: (context, c) {
         _zones = layoutPad(

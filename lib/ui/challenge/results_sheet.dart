@@ -452,21 +452,6 @@ class _ResultsState extends State<_Results> {
   }
 }
 
-/// One for each player of a party.
-abstract final class PlayerColors {
-  static const _all = [
-    Color(0xFFB896FF),
-    Color(0xFF7FD8FF),
-    Color(0xFFFFC83D),
-    Color(0xFF5BE38D),
-    Color(0xFFFF8AD8),
-    Color(0xFFFF9A5C),
-    Color(0xFFD6E05A),
-    Color(0xFFE4E4F4),
-  ];
-  static Color of(int i) => _all[i % _all.length];
-}
-
 /// Both scores over the length of the run.
 class RunChart extends StatelessWidget {
   const RunChart({
@@ -474,15 +459,11 @@ class RunChart extends StatelessWidget {
     required this.mine,
     this.ghost,
     this.ghostName = '',
-    this.myName = 'You',
-    this.myColor = OrbitColors.glow,
-    this.ghostColor = OrbitColors.ghost,
     required this.seconds,
   });
   final RunTrace mine;
   final RunTrace? ghost;
-  final String ghostName, myName;
-  final Color myColor, ghostColor;
+  final String ghostName;
   final int seconds;
 
   @override
@@ -498,15 +479,7 @@ class RunChart extends StatelessWidget {
           SizedBox(
             height: 92,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _RunPainter(
-                mine,
-                ghost,
-                seconds * 60,
-                myColor,
-                ghostColor,
-              ),
-            ),
+            child: CustomPaint(painter: _RunPainter(mine, ghost, seconds * 60)),
           ),
           const SizedBox(height: 6),
           Row(
@@ -514,10 +487,10 @@ class RunChart extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    Flexible(child: _key(myName, myColor)),
+                    Flexible(child: _key('You', OrbitColors.glow)),
                     if (ghost != null) ...[
                       const SizedBox(width: 16),
-                      Flexible(child: _key(ghostName, ghostColor)),
+                      Flexible(child: _key(ghostName, OrbitColors.ghost)),
                     ],
                   ],
                 ),
@@ -562,14 +535,7 @@ class RunChart extends StatelessWidget {
 }
 
 class _RunPainter extends CustomPainter {
-  _RunPainter(
-    this.mine,
-    this.ghost,
-    this.frames,
-    this.myColor,
-    this.ghostColor,
-  );
-  final Color myColor, ghostColor;
+  _RunPainter(this.mine, this.ghost, this.frames);
   final RunTrace mine;
   final RunTrace? ghost;
   final int frames;
@@ -611,8 +577,8 @@ class _RunPainter extends CustomPainter {
       );
     }
 
-    if (ghost != null) line(ghost!, ghostColor, 2);
-    line(mine, myColor, 2.5);
+    if (ghost != null) line(ghost!, OrbitColors.ghost, 2);
+    line(mine, OrbitColors.glow, 2.5);
   }
 
   @override

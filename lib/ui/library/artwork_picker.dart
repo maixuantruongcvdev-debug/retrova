@@ -75,9 +75,7 @@ class GameSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final retro = RetroSkin.forSystem(game.system);
-    final systemLook =
-        store.settings.systemSkins[game.system.name] ??
-        RetroSkin.classicFor(game.system).id;
+    final systemLook = systemSkinId(store.settings, game.system);
     final added = game.addedAt;
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.black,
@@ -154,7 +152,7 @@ class GameSettingsScreen extends StatelessWidget {
                 children: [
                   _LookCard(
                     name: 'Same as System',
-                    selected: game.skinId == null,
+                    selected: RetroSkin.known(game.skinId) == null,
                     preview: RetroSkinPreview(
                       skin:
                           RetroSkin.byId(systemLook) ??

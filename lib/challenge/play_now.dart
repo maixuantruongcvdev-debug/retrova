@@ -48,20 +48,6 @@ Future<void> refreshFeatured(OrbitStore store) async {
   }
 }
 
-Future<FinishedRun?> playPartyTurn(
-  BuildContext context,
-  FeaturedGame f,
-  PartyTurn turn,
-) async {
-  final game = await installFeatured(StoreScope.read(context), f);
-  if (!context.mounted) return null;
-  return Navigator.of(context).push(
-    ZoomRoute<FinishedRun>(
-      builder: (_) => GameScreen(game: game, featured: f, turn: turn),
-    ),
-  );
-}
-
 Future<void> playNow(
   BuildContext context, {
   Challenge? challenge,

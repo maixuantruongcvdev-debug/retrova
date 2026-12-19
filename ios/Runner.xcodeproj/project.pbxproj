@@ -18,7 +18,6 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
-		1495B0FF06B20E700C0C3D51 /* GameCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35887037A80DEF063EC5CCAA /* GameCenter.swift */; };
 		6716995E89751D6CC408D38C /* HomeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5928836D3F86801225064E41 /* HomeWidget.swift */; };
 		5053D7C69B5D05F2F8D1919D /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C333165BD3A57A9FFE29A17 /* Shortcuts.swift */; };
 		27B422D93F06D9879C2E968B /* RetrovaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D64118194B7F017C3E74475 /* RetrovaWidget.swift */; };
@@ -86,7 +85,6 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D8639FFC98E0E542FBB61F57 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		EFC335326D0B94DB1F08FB1C /* ExternalDisplay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExternalDisplay.swift; sourceTree = "<group>"; };
-		35887037A80DEF063EC5CCAA /* GameCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameCenter.swift; sourceTree = "<group>"; };
 		5928836D3F86801225064E41 /* HomeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidget.swift; sourceTree = "<group>"; };
 		6C333165BD3A57A9FFE29A17 /* Shortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		5D64118194B7F017C3E74475 /* RetrovaWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RetrovaWidget.swift; sourceTree = "<group>"; };
@@ -170,7 +168,6 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				EFC335326D0B94DB1F08FB1C /* ExternalDisplay.swift */,
 				D8639FFC98E0E542FBB61F57 /* PrivacyInfo.xcprivacy */,
-				35887037A80DEF063EC5CCAA /* GameCenter.swift */,
 				5928836D3F86801225064E41 /* HomeWidget.swift */,
 				6C333165BD3A57A9FFE29A17 /* Shortcuts.swift */,
 				E29D15ECDD457B77415E2E43 /* Runner.entitlements */,
@@ -365,7 +362,6 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				4483B77408B2D19BBEC48576 /* ExternalDisplay.swift in Sources */,
-				1495B0FF06B20E700C0C3D51 /* GameCenter.swift in Sources */,
 				6716995E89751D6CC408D38C /* HomeWidget.swift in Sources */,
 				5053D7C69B5D05F2F8D1919D /* Shortcuts.swift in Sources */,
 			);

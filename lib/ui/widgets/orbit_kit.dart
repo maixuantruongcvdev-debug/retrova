@@ -728,8 +728,7 @@ class KitSegments extends StatelessWidget {
 /// Ignores touches for a moment after it appears, so that somebody still
 /// pressing the game's buttons when the time runs out presses nothing here.
 class TouchPause extends StatefulWidget {
-  const TouchPause({super.key, this.active = true, required this.child});
-  final bool active;
+  const TouchPause({super.key, required this.child});
   final Widget child;
 
   @override
@@ -737,13 +736,12 @@ class TouchPause extends StatefulWidget {
 }
 
 class _TouchPauseState extends State<TouchPause> {
-  late bool _on = widget.active;
+  bool _on = true;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    if (!_on) return;
     _timer = Timer(const Duration(milliseconds: 1100), () {
       if (mounted) setState(() => _on = false);
     });

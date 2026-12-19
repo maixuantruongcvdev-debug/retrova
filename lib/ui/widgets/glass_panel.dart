@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/theme.dart';
 import 'motion.dart';
 
 bool nativeGlassOk(BuildContext context) {
@@ -13,6 +14,114 @@ bool nativeGlassOk(BuildContext context) {
   final route = ModalRoute.of(context);
   if (route == null || route.isCurrent) return true;
   return route.animation?.status == AnimationStatus.reverse;
+}
+
+/// A button with a name in the glass of iOS 26, drawn by the system where it
+/// can be. As wide as its name unless [expand] is set.
+class GlassPill extends StatelessWidget {
+  const GlassPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+    this.selected,
+    this.expand = false,
+    this.height = 40,
+  });
+  final String label;
+
+  /// Null turns the button off.
+  final VoidCallback? onTap;
+
+  /// In the colour of the app, for what people most likely want to do.
+  final bool filled;
+
+  /// For one of several choices, whether it is the chosen one.
+  final bool? selected;
+  final bool expand;
+  final double height;
+
+  bool get _large => height >= 48;
+
+  static double _widthOf(String label, double size) {
+    final text = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(fontSize: size, fontWeight: FontWeight.w600),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final width = text.width;
+    text.dispose();
+    return width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bright = filled || (selected ?? false);
+    final size = _large ? 17.0 : 15.0;
+    // The system keeps 16 points free on both sides of the name.
+    final width = expand ? double.infinity : _widthOf(label, size) + 38;
+    if (nativeGlassOk(context)) {
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: AdaptiveButton(
+            key: ValueKey(label),
+            onPressed: onTap,
+            enabled: onTap != null,
+            label: label,
+            color: OrbitColors.glow,
+            textColor: CupertinoColors.white,
+            style: bright
+                ? AdaptiveButtonStyle.prominentGlass
+                : AdaptiveButtonStyle.glass,
+            size: _large ? AdaptiveButtonSize.large : AdaptiveButtonSize.medium,
+            useSmoothRectangleBorder: false,
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.5 : 1,
+          child: Container(
+            width: width,
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bright ? OrbitColors.glow : const Color(0x1FFFFFFF),
+              borderRadius: BorderRadius.circular(height / 2),
+              border: Border.all(color: const Color(0x29FFFFFF), width: 0.5),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: size,
+                  fontWeight: FontWeight.w600,
+                  color: OrbitColors.text,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class GlassPanel extends StatefulWidget {

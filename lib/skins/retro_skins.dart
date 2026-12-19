@@ -1,10 +1,15 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../ui/game/controller_pad.dart';
+import 'skin_code.dart';
+import 'skin_decor.dart';
+import 'skin_paint.dart';
 
+/// The order is part of shared links: add new ones at the end.
 enum RetroFamily { pocket, color, advance, flip, nes, snes, genesis, n64, ds }
 
 class RetroSkin {
@@ -20,7 +25,33 @@ class RetroSkin {
     this.clear = false,
     this.bezel = const Color(0xFF2A2A30),
     this.pill = const Color(0xFF8C8A84),
-  });
+  }) : finish = null,
+       pattern = SkinPattern.plain,
+       shell2 = shell,
+       text = 'Retrova',
+       extras = const SkinExtras(),
+       changedAt = null;
+
+  /// Made in Skin Studio.
+  RetroSkin.made({
+    required this.id,
+    required this.name,
+    required this.family,
+    required SkinFinish this.finish,
+    required this.pattern,
+    required Color shell,
+    required this.shell2,
+    required this.dpad,
+    required this.button,
+    required this.ink,
+    required this.bezel,
+    required this.pill,
+    this.buttons = const {},
+    this.text = 'Retrova',
+    this.extras = const SkinExtras(),
+    this.changedAt,
+  }) : clear = finish == SkinFinish.clear,
+       shell = shell.withValues(alpha: finish == SkinFinish.clear ? 0.8 : 1);
 
   final String id;
   final String name;
@@ -38,11 +69,92 @@ class RetroSkin {
 
   final Color pill;
 
-  String get author => 'Retrova';
+  /// Null for the skins that come with Retrova.
+  final SkinFinish? finish;
+  final SkinPattern pattern;
 
-  Uri get link => Uri(scheme: 'retrova', host: 'skin', path: '/$id');
+  /// The colour of the [pattern].
+  final Color shell2;
+
+  /// Printed under the screen.
+  final String text;
+
+  final SkinExtras extras;
+
+  final DateTime? changedAt;
+
+  bool get made => finish != null;
+
+  /// The same skin with changes, as one made in Skin Studio.
+  RetroSkin remade({
+    String? id,
+    String? name,
+    SkinFinish? finish,
+    SkinPattern? pattern,
+    Color? shell,
+    Color? shell2,
+    Color? dpad,
+    Color? button,
+    Color? ink,
+    Color? bezel,
+    Color? pill,
+    Map<PadButton, Color>? buttons,
+    String? text,
+    SkinExtras? extras,
+    DateTime? changedAt,
+  }) => RetroSkin.made(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    family: family,
+    finish:
+        finish ?? this.finish ?? (clear ? SkinFinish.clear : SkinFinish.matte),
+    pattern: pattern ?? this.pattern,
+    shell: shell ?? this.shell,
+    shell2: shell2 ?? this.shell2,
+    dpad: dpad ?? this.dpad,
+    button: button ?? this.button,
+    ink: (ink ?? this.ink).withValues(alpha: 1),
+    bezel: bezel ?? this.bezel,
+    pill: pill ?? this.pill,
+    buttons: buttons ?? this.buttons,
+    text: text ?? this.text,
+    extras: extras ?? this.extras,
+    changedAt: changedAt ?? this.changedAt,
+  );
+
+  static RetroSkin? fromJson(Map<String, dynamic> j) {
+    final skin = SkinCode.decode('${j['code']}', id: '${j['id']}');
+    return skin?.remade(changedAt: DateTime.tryParse('${j['changedAt']}'));
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'code': SkinCode.encode(this),
+    'changedAt': (changedAt ?? DateTime(2026)).toIso8601String(),
+  };
+
+  String get author => made ? 'you' : 'Retrova';
+
+  /// A skin made in Skin Studio travels inside its link.
+  Uri get link => Uri(
+    scheme: 'retrova',
+    host: 'skin',
+    path: '/${made ? SkinCode.encode(this) : id}',
+  );
+
+  /// What [ink] is mostly printed on.
+  Color get paper => family == RetroFamily.nes ? bezel : shell;
+
+  /// Wells and dishes let pattern and finish shine through.
+  Color get _well =>
+      made ? Colors.black.withValues(alpha: 0.15) : _shade(shell, -0.07);
 
   Color colorOf(PadButton b) => buttons[b] ?? button;
+
+  /// Of the shoulder buttons, unless they have one of their own.
+  Color get shoulder => family == RetroFamily.n64
+      ? _shade(shell, 0.12)
+      : _shade(shell, shell.computeLuminance() > 0.4 ? -0.12 : 0.14);
 
   GameSystem get system => switch (family) {
     RetroFamily.pocket || RetroFamily.color => GameSystem.gbc,
@@ -82,6 +194,9 @@ class RetroSkin {
 
   bool get tv => !handheld;
 
+  /// Shows [text]. On a TV skin it is on the TV.
+  bool get hasText => family != RetroFamily.ds;
+
   EdgeInsets get screenInsets => switch (family) {
     RetroFamily.pocket ||
     RetroFamily.color => const EdgeInsets.fromLTRB(42, 40, 42, 22),
@@ -98,13 +213,31 @@ class RetroSkin {
     _ => 'CRT',
   };
 
-  static RetroSkin? byId(String id) =>
-      all.where((s) => s.id == id.toLowerCase()).firstOrNull;
+  /// The skins made on this device. The store fills it.
+  static final List<RetroSkin> mine = [];
+
+  static RetroSkin? byId(String id) {
+    final key = id.toLowerCase();
+    return all.where((s) => s.id == key).firstOrNull ??
+        mine.where((s) => s.id == key).firstOrNull;
+  }
+
+  static const madePrefix = 'my-';
+
+  /// [id], unless it is a skin that was made here and is gone.
+  static String? known(String? id) =>
+      id != null && id.startsWith(madePrefix) && byId(id) == null ? null : id;
 
   static RetroSkin classicFor(GameSystem system) =>
       all.firstWhere((s) => s.system == system);
 
-  static List<RetroSkin> forSystem(GameSystem system) =>
+  static List<RetroSkin> forSystem(GameSystem system) => [
+    for (final s in mine.reversed)
+      if (s.system == system) s,
+    ...builtIn(system),
+  ];
+
+  static List<RetroSkin> builtIn(GameSystem system) =>
       all.where((s) => s.system == system).toList();
 
   static const all = [
@@ -377,9 +510,11 @@ class RetroSkin {
 }
 
 String skinIdFor(OrbitSettings settings, Game game) =>
-    game.skinId ??
-    settings.systemSkins[game.system.name] ??
-    RetroSkin.classicFor(game.system).id;
+    RetroSkin.known(game.skinId) ?? systemSkinId(settings, game.system);
+
+String systemSkinId(OrbitSettings settings, GameSystem system) =>
+    RetroSkin.known(settings.systemSkins[system.name]) ??
+    RetroSkin.classicFor(system).id;
 
 Color _shade(Color c, double t) =>
     t < 0 ? Color.lerp(c, Colors.black, -t)! : Color.lerp(c, Colors.white, t)!;
@@ -394,6 +529,7 @@ void _text(
   bool italic = false,
   FontWeight weight = FontWeight.w700,
   double angle = 0,
+  double? maxWidth,
 }) {
   final tp = TextPainter(
     text: TextSpan(
@@ -411,6 +547,9 @@ void _text(
   canvas.save();
   canvas.translate(center.dx, center.dy);
   if (angle != 0) canvas.rotate(angle);
+  if (maxWidth != null && tp.width > maxWidth) {
+    canvas.scale(maxWidth / tp.width);
+  }
   tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
   canvas.restore();
 }
@@ -456,12 +595,53 @@ class RetroShellPainter extends CustomPainter {
       return;
     }
     paintPlastic(canvas, r, skin);
+    final art = skin.extras.art, stickers = skin.extras.stickers;
+    final map = s == null || art == null && stickers.isEmpty
+        ? null
+        : landscape
+        ? SkinMap.sideways(size, left: s.left, right: size.width - s.right)
+        : SkinMap(size, padTop: deck ?? size.height * 0.54);
+    if (map != null && art != null) map.paintArt(canvas, art);
+    if (map != null && landscape) map.paintStickers(canvas, stickers);
     if (s != null) _bezel(canvas, s);
     if (!landscape && s != null) _wordmark(canvas, s);
     _speaker(canvas, size);
+    if (map != null && !landscape) map.paintStickers(canvas, stickers);
   }
 
+  /// What was painted last. The body takes far longer to draw than anything
+  /// else, and stays the same while a sticker or a button moves.
+  static final _plastic = <Object, ui.Picture>{};
+
   static void paintPlastic(Canvas canvas, Rect r, RetroSkin skin) {
+    if (r.isEmpty) return;
+    final x = skin.extras;
+    final key = (
+      r.size,
+      skin.shell,
+      skin.shell2,
+      skin.pattern,
+      skin.finish,
+      skin.clear,
+      (x.scale, x.turn, x.strength),
+    );
+    final picture = _plastic.remove(key) ?? _recordPlastic(r.size, skin);
+    _plastic[key] = picture;
+    if (_plastic.length > 48) _plastic.remove(_plastic.keys.first);
+    canvas
+      ..save()
+      ..translate(r.left, r.top)
+      ..drawPicture(picture)
+      ..restore();
+  }
+
+  static ui.Picture _recordPlastic(Size size, RetroSkin skin) {
+    final recorder = ui.PictureRecorder();
+    _drawPlastic(Canvas(recorder), Offset.zero & size, skin);
+    return recorder.endRecording();
+  }
+
+  static void _drawPlastic(Canvas canvas, Rect r, RetroSkin skin) {
     if (skin.clear) {
       canvas.drawRect(r, Paint()..color = const Color(0xFF1C2A22));
       final chip = Paint()..color = const Color(0xFF0E1410);
@@ -500,6 +680,16 @@ class RetroShellPainter extends CustomPainter {
       }
     }
     canvas.drawRect(r, Paint()..color = skin.shell);
+    paintPattern(
+      canvas,
+      r,
+      skin.pattern,
+      skin.shell2.withValues(
+        alpha: skin.extras.strength * (skin.clear ? 0.72 : 1),
+      ),
+      scale: skin.extras.scale,
+      turn: skin.extras.turn,
+    );
     if (skin.clear) {
       final line = Paint()
         ..color = Colors.white.withValues(alpha: 0.05)
@@ -523,6 +713,8 @@ class RetroShellPainter extends CustomPainter {
           ],
         ).createShader(r),
     );
+    final finish = skin.finish;
+    if (finish != null) paintFinish(canvas, r, finish);
   }
 
   void _television(Canvas canvas, Size size, Rect s, double deckTop) {
@@ -534,6 +726,7 @@ class RetroShellPainter extends CustomPainter {
     for (var x = 0.0; x < size.width; x += 22) {
       canvas.drawRect(Rect.fromLTWH(x, 0, 11, deckTop), stripe);
     }
+    final cabinet = skin.extras.cabinet;
     final body = Rect.fromLTRB(
       s.left - 22,
       s.top - 20,
@@ -550,10 +743,12 @@ class RetroShellPainter extends CustomPainter {
     canvas.drawRRect(
       rr,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF3A342D), Color(0xFF1F1B17)],
+          colors: cabinet == null
+              ? const [Color(0xFF3A342D), Color(0xFF1F1B17)]
+              : [_shade(cabinet, 0.08), _shade(cabinet, -0.3)],
         ).createShader(body),
     );
     canvas.drawRRect(
@@ -570,23 +765,27 @@ class RetroShellPainter extends CustomPainter {
     final y = s.bottom + 40;
     _text(
       canvas,
-      'RETROVA',
+      skin.text.toUpperCase(),
       Offset(body.left + 57, y),
       12,
-      const Color(0xFFD8D2C4),
+      cabinet != null && cabinet.computeLuminance() > 0.3
+          ? const Color(0xFF26221E)
+          : const Color(0xFFD8D2C4),
       spacing: 3,
+      maxWidth: 92,
       italic: true,
       weight: FontWeight.w800,
     );
     final led = Offset(body.left + 114, y);
+    final lit = skin.extras.light ?? const Color(0xFFFF4A3D);
     canvas.drawCircle(
       led,
       6,
       Paint()
-        ..color = const Color(0xFFE3342F).withValues(alpha: 0.5)
+        ..color = lit.withValues(alpha: 0.5)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
-    canvas.drawCircle(led, 3, Paint()..color = const Color(0xFFFF4A3D));
+    canvas.drawCircle(led, 3, Paint()..color = lit);
     final slot = Paint()..color = const Color(0xFF14110F);
     final vents = math.max(body.center.dx - 44, led.dx + 14);
     for (var i = 0; i < 7 && vents + i * 13 + 6 < body.right - 92; i++) {
@@ -662,6 +861,12 @@ class RetroShellPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(pad);
     paintPlastic(canvas, pad.outerRect, skin);
+    // On the NES they go on top of the panel, which is drawn with the pad.
+    if (skin.family != RetroFamily.nes) {
+      final map = SkinMap(size, padTop: deckTop);
+      if (skin.extras.art case final art?) map.paintArt(canvas, art);
+      map.paintStickers(canvas, skin.extras.stickers);
+    }
     canvas.restore();
     canvas.drawRRect(
       pad,
@@ -735,14 +940,15 @@ class RetroShellPainter extends CustomPainter {
         Paint()..color = const Color(0xFF2B2D63),
       );
       final lamp = Offset(b.left + 16, s.top + s.height * 0.38);
+      final lit = skin.extras.light ?? const Color(0xFFE3342F);
       canvas.drawCircle(
         lamp,
         7,
         Paint()
-          ..color = const Color(0xFFE3342F).withValues(alpha: 0.45)
+          ..color = lit.withValues(alpha: 0.45)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
       );
-      canvas.drawCircle(lamp, 4, Paint()..color = const Color(0xFFE3342F));
+      canvas.drawCircle(lamp, 4, Paint()..color = lit);
       _text(
         canvas,
         'POWER',
@@ -766,7 +972,7 @@ class RetroShellPainter extends CustomPainter {
     final y = s.bottom + (gb ? 36 : 28);
     final tp = TextPainter(
       text: TextSpan(
-        text: 'Retrova',
+        text: skin.text,
         style: TextStyle(
           fontSize: 21,
           fontWeight: FontWeight.w800,
@@ -1023,6 +1229,7 @@ class RetroPadPainter extends CustomPainter {
     if (skin.family == RetroFamily.nes && !landscape) {
       _nesPanel(canvas, size, arms, face);
     }
+    if (drawShell && skin.family != RetroFamily.nes) _decor(canvas, size);
     if (arms.length == 4) _dpad(canvas, arms);
     _faceWell(canvas, face);
     for (final z in zones) {
@@ -1045,6 +1252,56 @@ class RetroPadPainter extends CustomPainter {
         _rubber(canvas, z);
       }
     }
+  }
+
+  void _decor(Canvas canvas, Size size) {
+    final map = SkinMap(size, padTop: 0);
+    final art = skin.extras.art;
+    if (art == null && skin.extras.stickers.isEmpty) return;
+    canvas.save();
+    if (drawShell) {
+      canvas.clipRect(Offset.zero & size);
+    } else {
+      // The body below the TV, as the shell painter draws it.
+      canvas.clipRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(8, 10, size.width - 8, size.height - 6),
+          topLeft: const Radius.circular(40),
+          topRight: const Radius.circular(40),
+          bottomLeft: const Radius.circular(46),
+          bottomRight: const Radius.circular(46),
+        ),
+      );
+    }
+    if (art != null) map.paintArt(canvas, art);
+    map.paintStickers(canvas, [
+      for (final s in skin.extras.stickers)
+        // Those beside the screen are out of sight here.
+        if (s.v >= 1) s,
+    ]);
+    canvas.restore();
+  }
+
+  /// The lamp behind a button, brighter while it is held down.
+  void _lamp(Canvas canvas, Path shape, double size, double down) {
+    final light = skin.extras.light;
+    if (light == null) return;
+    canvas
+      ..drawPath(
+        shape,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size * (0.34 + 0.3 * down)
+          ..color = light.withValues(alpha: 0.5 + 0.4 * down)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * 0.2),
+      )
+      ..drawPath(
+        shape,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.6, size * 0.13)
+          ..color = Color.lerp(light, Colors.white, 0.35 + 0.4 * down)!,
+      );
   }
 
   void _nesPanel(
@@ -1074,8 +1331,9 @@ class RetroPadPainter extends CustomPainter {
         bottomLeft: Radius.circular(math.min(38, size.width * 0.1)),
         bottomRight: Radius.circular(math.min(38, size.width * 0.1)),
       ),
-      Paint()..color = const Color(0xFF1E1E1E),
+      Paint()..color = skin.made ? skin.bezel : const Color(0xFF1E1E1E),
     );
+    _decor(canvas, size);
     // The three lines end above the button plates instead of running under.
     final plates = face.fold(
       double.infinity,
@@ -1097,11 +1355,12 @@ class RetroPadPainter extends CustomPainter {
     if (size.width > 240) {
       _text(
         canvas,
-        'RETROVA',
+        skin.text.toUpperCase(),
         Offset(size.width - 69, top + 14),
         12,
         skin.ink,
         spacing: 3,
+        maxWidth: 92,
         italic: true,
         weight: FontWeight.w800,
       );
@@ -1163,9 +1422,9 @@ class RetroPadPainter extends CustomPainter {
         c,
         dish,
         Paint()
-          ..color = f == RetroFamily.genesis
+          ..color = f == RetroFamily.genesis && !skin.made
               ? const Color(0xFF2A2A2E)
-              : _shade(skin.shell, -0.07),
+              : skin._well,
       );
       canvas.drawCircle(
         c,
@@ -1176,22 +1435,8 @@ class RetroPadPainter extends CustomPainter {
           ..color = Colors.black.withValues(alpha: 0.08),
       );
     }
-    final radius = Radius.circular(arm * 0.14);
-    Path cross(Offset at) => Path.combine(
-      PathOperation.union,
-      Path()..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: at, width: arm, height: reach * 2),
-          radius,
-        ),
-      ),
-      Path()..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: at, width: reach * 2, height: arm),
-          radius,
-        ),
-      ),
-    );
+    final kind = skin.extras.dpad;
+    Path cross(Offset at) => kind.path(at, arm, reach);
     var tilt = Offset.zero;
     for (final e in arms.entries) {
       final v = e.value.center - c;
@@ -1199,6 +1444,7 @@ class RetroPadPainter extends CustomPainter {
     }
     if (tilt.distance > 1) tilt = tilt / tilt.distance;
     final m = tilt.distance;
+    _lamp(canvas, cross(c.translate(0, 1)), arm * 0.42, m);
     canvas.drawPath(
       cross(c.translate(0, 3.5)),
       Paint()..color = _shade(skin.dpad, -0.45),
@@ -1227,18 +1473,27 @@ class RetroPadPainter extends CustomPainter {
         ..strokeWidth = 1
         ..color = Colors.white.withValues(alpha: 0.10 * (1 - m * 0.6)),
     );
-    canvas.drawCircle(
-      at,
-      arm * 0.24,
-      Paint()..color = _shade(skin.dpad, -0.25),
-    );
+    if (kind == DpadShape.disc) {
+      canvas.drawPath(
+        DpadShape.soft.path(at, arm * 0.86, reach * 0.86),
+        Paint()..color = _shade(skin.dpad, -0.10),
+      );
+    }
+    if (kind.joined) {
+      canvas.drawCircle(
+        at,
+        arm * 0.24,
+        Paint()..color = _shade(skin.dpad, -0.25),
+      );
+    }
     for (final e in arms.entries) {
       final v = e.value.center - at;
       final d0 = v / v.distance;
       final perp = Offset(-d0.dy, d0.dx);
       final down = _d({e.key});
-      final tip = at + d0 * reach * 0.8;
-      final base = at + d0 * reach * 0.56;
+      final out = kind == DpadShape.petals ? 0.74 : 0.8;
+      final tip = at + d0 * reach * out;
+      final base = at + d0 * reach * (out - 0.24);
       canvas.drawPath(
         Path()
           ..moveTo(tip.dx, tip.dy)
@@ -1253,7 +1508,7 @@ class RetroPadPainter extends CustomPainter {
   void _faceWell(Canvas canvas, List<PadZone> face) {
     if (face.length < 2) return;
     final f = skin.family;
-    final dish = Paint()..color = _shade(skin.shell, -0.07);
+    final dish = Paint()..color = skin._well;
     if (f == RetroFamily.snes && face.length == 4) {
       final c =
           face.map((z) => z.rect.center).reduce((a, b) => a + b) /
@@ -1294,23 +1549,27 @@ class RetroPadPainter extends CustomPainter {
     final color = skin.colorOf(b);
     const travel = 3.5;
     if (skin.family == RetroFamily.genesis) {
-      canvas.drawCircle(c0, r + 3, Paint()..color = const Color(0xFF3A3A40));
+      canvas.drawCircle(
+        c0,
+        r + 3,
+        Paint()..color = skin.made ? skin.bezel : const Color(0xFF3A3A40),
+      );
     }
-    canvas.drawCircle(
-      c0.translate(0, 1.5),
-      r + 2.2,
+    final kind = skin.extras.buttons;
+    final round = kind == ButtonShape.round;
+    _lamp(canvas, kind.path(c0.translate(0, 1), r + 1), r * 0.5, d);
+    canvas.drawPath(
+      kind.path(c0.translate(0, 1.5), r + 2.2),
       Paint()..color = Colors.black.withValues(alpha: 0.38),
     );
-    canvas.drawCircle(
-      c0.translate(0, travel),
-      r,
+    canvas.drawPath(
+      kind.path(c0.translate(0, travel), r),
       Paint()..color = _shade(color, -0.45),
     );
     final c = c0.translate(0, travel * d);
     final face = Color.lerp(color, _shade(color, -0.12), d)!;
-    canvas.drawCircle(
-      c,
-      r * (1 - 0.02 * d),
+    canvas.drawPath(
+      kind.path(c, r * (1 - 0.02 * d)),
       Paint()
         ..shader = RadialGradient(
           center: const Alignment(-0.35, -0.45),
@@ -1324,28 +1583,48 @@ class RetroPadPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
     if (d > 0.02) {
+      final edge = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..color = Colors.black.withValues(alpha: 0.28 * d);
+      if (round) {
+        canvas.drawArc(
+          Rect.fromCircle(center: c, radius: r - 1.2),
+          math.pi * 1.05,
+          math.pi * 0.9,
+          false,
+          edge,
+        );
+      } else {
+        canvas.drawPath(kind.path(c, r - 1.2), edge);
+      }
+    }
+    final shine = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    if (round) {
       canvas.drawArc(
-        Rect.fromCircle(center: c, radius: r - 1.2),
-        math.pi * 1.05,
-        math.pi * 0.9,
+        Rect.fromCircle(center: c, radius: r * 0.82),
+        math.pi * 1.1,
+        math.pi * 0.7,
         false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.6
-          ..color = Colors.black.withValues(alpha: 0.28 * d),
+        shine..color = Colors.white.withValues(alpha: 0.24 * (1 - d)),
+      );
+    } else {
+      canvas.drawPath(
+        kind.path(c, r * 0.8),
+        shine
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.center,
+            colors: [
+              Colors.white.withValues(alpha: 0.42 * (1 - d)),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
       );
     }
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r * 0.82),
-      math.pi * 1.1,
-      math.pi * 0.7,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.24 * (1 - d)),
-    );
     final label = b.label;
     if (skin.lettersOn) {
       final dark = color.computeLuminance() > 0.45;
@@ -1353,7 +1632,7 @@ class RetroPadPainter extends CustomPainter {
         canvas,
         label,
         c,
-        r * 0.62,
+        r * kind.letter,
         skin.family == RetroFamily.genesis
             ? skin.ink
             : dark
@@ -1373,7 +1652,7 @@ class RetroPadPainter extends CustomPainter {
     final d = _d(z.buttons);
     final c0 = z.rect.center;
     final r = z.rect.width / 2 * 0.86;
-    const yellow = Color(0xFFF2C230);
+    final yellow = skin.buttons[PadButton.cUp] ?? const Color(0xFFF2C230);
     canvas.drawCircle(
       c0.translate(0, 1),
       r + 1.8,
@@ -1409,7 +1688,8 @@ class RetroPadPainter extends CustomPainter {
         ..lineTo((base + perp * r * 0.4).dx, (base + perp * r * 0.4).dy)
         ..lineTo((base - perp * r * 0.4).dx, (base - perp * r * 0.4).dy)
         ..close(),
-      Paint()..color = const Color(0xFF5A4410),
+      Paint()
+        ..color = _shade(yellow, yellow.computeLuminance() > 0.3 ? -0.65 : 0.7),
     );
   }
 
@@ -1495,7 +1775,10 @@ class RetroPadPainter extends CustomPainter {
     canvas.restore();
     if (_small) return;
     final label = z.buttons.first.label;
-    final ink = skin.ink;
+    // On the NES they are on a light plate, not on the panel.
+    final ink = f == RetroFamily.nes && skin.made
+        ? const Color(0xFF3A3A40)
+        : skin.ink;
     _text(
       canvas,
       label,
@@ -1515,12 +1798,8 @@ class RetroPadPainter extends CustomPainter {
       z.rect,
       Radius.circular(z.rect.height / 2),
     );
-    final color = skin.family == RetroFamily.n64
-        ? _shade(skin.shell, 0.12)
-        : _shade(
-            skin.shell,
-            skin.shell.computeLuminance() > 0.4 ? -0.12 : 0.14,
-          );
+    final own = skin.buttons[PadButton.l];
+    final color = own ?? skin.shoulder;
     canvas.drawRRect(
       rr.shift(const Offset(0, 3)),
       Paint()..color = _shade(color, -0.4),
@@ -1541,7 +1820,7 @@ class RetroPadPainter extends CustomPainter {
       z.buttons.first.label,
       z.rect.center.translate(0, 2.6 * d),
       13,
-      skin.lettersOn && skin.family != RetroFamily.n64
+      own == null && skin.lettersOn && skin.family != RetroFamily.n64
           ? skin.ink
           : (color.computeLuminance() > 0.4
                 ? const Color(0xCC2A2A30)
@@ -1579,8 +1858,11 @@ class RetroPadPainter extends CustomPainter {
 }
 
 class RetroSkinPreview extends StatelessWidget {
-  const RetroSkinPreview({super.key, required this.skin});
+  const RetroSkinPreview({super.key, required this.skin, this.radius});
   final RetroSkin skin;
+
+  /// Instead of the corners of its console.
+  final double? radius;
 
   static BorderRadius radiusOf(RetroFamily family) => switch (family) {
     RetroFamily.pocket || RetroFamily.color => const BorderRadius.only(
@@ -1597,7 +1879,9 @@ class RetroSkinPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: radiusOf(skin.family),
+      borderRadius: radius == null
+          ? radiusOf(skin.family)
+          : BorderRadius.circular(radius!),
       child: LayoutBuilder(
         builder: (context, c) {
           final size = c.biggest;

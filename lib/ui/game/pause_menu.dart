@@ -21,7 +21,6 @@ enum PauseAction {
   fastForward,
   fastForwardSpeed,
   gameSpeed,
-  speedrun,
   holdButtons,
   screenshot,
   achievements,
@@ -46,7 +45,6 @@ Future<PauseAction?> showPauseMenu(
   bool challenge = false,
   bool clips = false,
   int? link,
-  bool speedrun = false,
   EdgeInsets Function(Size)? menuInsets,
 }) {
   return Navigator.of(context).push<PauseAction>(
@@ -69,7 +67,6 @@ Future<PauseAction?> showPauseMenu(
             challenge: challenge,
             clips: clips,
             link: link,
-            speedrun: speedrun,
           ),
         ),
       ),
@@ -131,12 +128,9 @@ class _PauseOverlay extends StatelessWidget {
     this.challenge = false,
     this.clips = false,
     this.link,
-    this.speedrun = false,
   });
 
   final int? link;
-
-  final bool speedrun;
 
   final bool achievements;
 
@@ -251,14 +245,6 @@ class _PauseOverlay extends StatelessWidget {
             },
             child: child,
           ),
-        ),
-        _Key(
-          'timer',
-          CupertinoIcons.timer,
-          'Speedrun Timer',
-          () => pop(PauseAction.speedrun),
-          caption: 'Speedrun',
-          active: speedrun,
         ),
       ],
       if (clips)
@@ -423,7 +409,16 @@ class _PauseOverlay extends StatelessWidget {
       runSpacing: gap,
       children: [
         for (final (j, k) in square.indexed)
-          rise(j, _Wide(k, width: (width - gap) / 2)),
+          rise(
+            j,
+            _Wide(
+              k,
+              // A last one without a neighbor takes the whole row.
+              width: j == square.length - 1 && j.isEven
+                  ? width
+                  : (width - gap) / 2,
+            ),
+          ),
       ],
     );
 

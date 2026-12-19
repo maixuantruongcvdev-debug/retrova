@@ -17,15 +17,12 @@ import '../../data/rating_moment.dart';
 import '../../data/store.dart';
 import '../../models/models.dart';
 import '../../platform/app_store.dart';
-import '../../platform/game_center.dart';
-import '../challenge/party.dart';
 import '../challenge/results_sheet.dart';
 import '../game/game_screen.dart';
 import '../journal/journal_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/skin_gallery.dart';
 import '../welcome/update_screen.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/motion.dart';
 import '../widgets/orbit_kit.dart';
 import 'game_tiles.dart';
@@ -764,25 +761,6 @@ class _PlayTab extends StatelessWidget {
     if (c != null && context.mounted) await playNow(context, challenge: c);
   }
 
-  Future<void> _boards(BuildContext context) async {
-    final trouble = await GameCenter.instance.open(StoreScope.read(context));
-    if (trouble == null || !context.mounted) return;
-    if (trouble == GameCenterTrouble.signedOut) {
-      await inform(
-        context,
-        'Not Signed In',
-        'Sign in to Game Center in the Settings app, then try again.',
-      );
-    } else {
-      await inform(
-        context,
-        'Leaderboards Not Available',
-        'Game Center cannot be reached right now. Your best scores are still '
-            'kept on this device.',
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
@@ -818,25 +796,11 @@ class _PlayTab extends StatelessWidget {
                 _RunCard(game: f, best: store.settings.bests[f.id]?.score),
               const SizedBox(height: 10),
               _PlayRow(
-                symbol: 'person.3.fill',
-                fallback: CupertinoIcons.person_3_fill,
-                title: 'Party',
-                text: 'Take turns on one device, up to eight players',
-                onTap: () => openParty(context),
-              ),
-              _PlayRow(
                 symbol: 'number',
                 fallback: CupertinoIcons.number,
                 title: 'Have a Code?',
                 text: "Play a friend's challenge",
                 onTap: () => _code(context),
-              ),
-              _PlayRow(
-                symbol: 'trophy.fill',
-                fallback: CupertinoIcons.rosette,
-                title: 'Leaderboards',
-                text: 'Your best scores in Game Center',
-                onTap: () => _boards(context),
               ),
               ListenableBuilder(
                 listenable: store.journal,

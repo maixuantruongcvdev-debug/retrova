@@ -52,6 +52,8 @@ class LibrarySync {
         Cheat.fromJson(Map<String, dynamic>.from(j as Map)),
     ];
 
+    final rSkins = OrbitStore.skinsFrom(index['skins']);
+
     final rDeleted = ((index['deleted'] as Map?) ?? const {}).map(
       (k, v) => MapEntry(k as String, DateTime.parse(v as String)),
     );
@@ -70,6 +72,11 @@ class LibrarySync {
     }
     for (final c in store.cheats.where((c) => gone.contains(c.id)).toList()) {
       await store.deleteCheat(c);
+      report.removed++;
+    }
+    for (final s
+        in store.madeSkins.where((s) => gone.contains(s.id)).toList()) {
+      await store.deleteSkin(s);
       report.removed++;
     }
     for (final g in rGames.where((g) => gone.contains(g.id))) {
@@ -180,6 +187,20 @@ class LibrarySync {
       }
     }
 
+    for (final rs in rSkins) {
+      if (gone.contains(rs.id)) continue;
+      final i = store.madeSkins.indexWhere((s) => s.id == rs.id);
+      if (i < 0) {
+        store.madeSkins.add(rs);
+        report.pulled++;
+      } else if ((rs.changedAt ?? DateTime(0)).isAfter(
+        store.madeSkins[i].changedAt ?? DateTime(0),
+      )) {
+        store.madeSkins[i] = rs;
+        report.pulled++;
+      }
+    }
+
     await remote.write(
       _index,
       jsonEncode({
@@ -189,6 +210,7 @@ class LibrarySync {
         ],
         'states': store.states.map((s) => s.toJson()).toList(),
         'cheats': store.cheats.map((c) => c.toJson()).toList(),
+        'skins': store.madeSkins.map((s) => s.toJson()).toList(),
         'deleted': store.deleted.map(
           (k, v) => MapEntry(k, v.toIso8601String()),
         ),
